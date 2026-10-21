@@ -1,0 +1,610 @@
+{
+  "fichier": "testing_doc/202409 - Comptes Annuels -SARL ENTREPRISE-A (3).pdf",
+  "entreprise": "ENTREPRISE-A",
+  "siret": "90000000100053",
+  "date_cloture": "2024-09-30",
+  "actif": {
+    "AA": {
+      "label": "Capital souscrit non appelé",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "AB": {
+      "label": "Frais d'établissement",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "CX": {
+      "label": "Frais de développement",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "AF": {
+      "label": "Concessions, brevets et droits similaires",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "AH": {
+      "label": "Fonds commercial",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "AJ": {
+      "label": "Autres immobilisations incorporelles",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "AL": {
+      "label": "Avances et acomptes sur immobilisations incorporelles",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "AN": {
+      "label": "Terrains",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "AP": {
+      "label": "Constructions",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "AR": {
+      "label": "Installations techniques, matériel et outillage industriels",
+      "brut": 102869,
+      "amort": 94458,
+      "net": 8411
+    },
+    "AT": {
+      "label": "Autres immobilisations corporelles",
+      "brut": 60723,
+      "amort": 35431,
+      "net": 25292
+    },
+    "AV": {
+      "label": "Immobilisations en cours",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "AX": {
+      "label": "Avances et acomptes",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "CS": {
+      "label": "Participations évaluées selon la méthode de mise en équivalence",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "CU": {
+      "label": "Autres participations",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "BB": {
+      "label": "Créances rattachées à des participations",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "BD": {
+      "label": "Autres titres immobilisés",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "BF": {
+      "label": "Prêts",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "BH": {
+      "label": "Autres immobilisations financières",
+      "brut": 17296,
+      "amort": 0,
+      "net": 17296
+    },
+    "BJ": {
+      "label": "TOTAL (II) Actif immobilisé",
+      "brut": 180887,
+      "amort": 129889,
+      "net": 50999
+    },
+    "BL": {
+      "label": "Matières premières, approvisionnements",
+      "brut": 126279,
+      "amort": 0,
+      "net": 126279
+    },
+    "BN": {
+      "label": "En cours de production de biens",
+      "brut": 102043,
+      "amort": 0,
+      "net": 102043
+    },
+    "BP": {
+      "label": "En cours de production de services",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "BR": {
+      "label": "Produits intermédiaires et finis",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "BT": {
+      "label": "Marchandises",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "BV": {
+      "label": "Avances et acomptes versés sur commandes",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "BX": {
+      "label": "Clients et comptes rattachés",
+      "brut": 458278,
+      "amort": 39161,
+      "net": 419117
+    },
+    "BZ": {
+      "label": "Autres créances",
+      "brut": 92121,
+      "amort": 0,
+      "net": 92121
+    },
+    "CB": {
+      "label": "Capital souscrit et appelé, non versé",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "CD": {
+      "label": "Valeurs mobilières de placement",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "CF": {
+      "label": "Disponibilités",
+      "brut": 37374,
+      "amort": 0,
+      "net": 37374
+    },
+    "CH": {
+      "label": "Charges constatées d'avance",
+      "brut": 4122,
+      "amort": 0,
+      "net": 4122
+    },
+    "CJ": {
+      "label": "TOTAL (III) Actif circulant",
+      "brut": 820218,
+      "amort": 39161,
+      "net": 781056
+    },
+    "CW": {
+      "label": "Frais d'émission d'emprunt à étaler",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "CM": {
+      "label": "Primes de remboursement des obligations",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "CN": {
+      "label": "Écarts de conversion actif",
+      "brut": 0,
+      "amort": 0,
+      "net": 0
+    },
+    "CO": {
+      "label": "TOTAL GÉNÉRAL ACTIF",
+      "brut": 1001105,
+      "amort": 169050,
+      "net": 832055
+    }
+  },
+  "passif": {
+    "DA": {
+      "label": "Capital social ou individuel",
+      "valeur": 8000
+    },
+    "DB": {
+      "label": "Primes d'émission, de fusion, d'apport",
+      "valeur": 0
+    },
+    "DC": {
+      "label": "Écarts de réévaluation",
+      "valeur": 0
+    },
+    "DD": {
+      "label": "Réserve légale",
+      "valeur": 800
+    },
+    "DE": {
+      "label": "Réserves statutaires ou contractuelles",
+      "valeur": 0
+    },
+    "DF": {
+      "label": "Réserves réglementées",
+      "valeur": 0
+    },
+    "DG": {
+      "label": "Autres réserves",
+      "valeur": 349852
+    },
+    "DH": {
+      "label": "Report à nouveau",
+      "valeur": 0
+    },
+    "DI": {
+      "label": "Résultat de l'exercice",
+      "valeur": 20787
+    },
+    "DJ": {
+      "label": "Subventions d'investissement",
+      "valeur": 0
+    },
+    "DK": {
+      "label": "Provisions réglementées",
+      "valeur": 0
+    },
+    "DL": {
+      "label": "TOTAL (I) Capitaux propres",
+      "valeur": 379440
+    },
+    "DM": {
+      "label": "Produit des émissions de titres participatifs",
+      "valeur": 0
+    },
+    "DN": {
+      "label": "Avances conditionnées",
+      "valeur": 0
+    },
+    "DO": {
+      "label": "TOTAL (II) Autres fonds propres",
+      "valeur": 0
+    },
+    "DP": {
+      "label": "Provisions pour risques",
+      "valeur": 0
+    },
+    "DQ": {
+      "label": "Provisions pour charges",
+      "valeur": 0
+    },
+    "DR": {
+      "label": "TOTAL (III) Provisions pour risques et charges",
+      "valeur": 0
+    },
+    "DS": {
+      "label": "Emprunts obligataires convertibles",
+      "valeur": 0
+    },
+    "DT": {
+      "label": "Autres emprunts obligataires",
+      "valeur": 0
+    },
+    "DU": {
+      "label": "Emprunts et dettes auprès des établissements de crédit",
+      "valeur": 23320
+    },
+    "DV": {
+      "label": "Emprunts et dettes financières divers",
+      "valeur": 83945
+    },
+    "DW": {
+      "label": "Avances et acomptes reçus sur commandes en cours",
+      "valeur": 0
+    },
+    "DX": {
+      "label": "Dettes fournisseurs et comptes rattachés",
+      "valeur": 177676
+    },
+    "DY": {
+      "label": "Dettes fiscales et sociales",
+      "valeur": 99552
+    },
+    "DZ": {
+      "label": "Dettes sur immobilisations et comptes rattachés",
+      "valeur": 0
+    },
+    "EA": {
+      "label": "Autres dettes",
+      "valeur": 68124
+    },
+    "EB": {
+      "label": "Produits constatés d'avance",
+      "valeur": 0
+    },
+    "EC": {
+      "label": "TOTAL (IV) Dettes",
+      "valeur": 452615
+    },
+    "ED": {
+      "label": "Écarts de conversion passif",
+      "valeur": 0
+    },
+    "EE": {
+      "label": "TOTAL GÉNÉRAL PASSIF",
+      "valeur": 832055
+    }
+  },
+  "compte_resultat": {
+    "FA": {
+      "label": "Ventes de marchandises - France",
+      "valeur": 235010
+    },
+    "FB": {
+      "label": "Ventes de marchandises - Export",
+      "valeur": 0
+    },
+    "FC": {
+      "label": "Ventes de marchandises - Total",
+      "valeur": 235010
+    },
+    "FD": {
+      "label": "Production vendue biens - France",
+      "valeur": 0
+    },
+    "FE": {
+      "label": "Production vendue biens - Export",
+      "valeur": 0
+    },
+    "FF": {
+      "label": "Production vendue biens - Total",
+      "valeur": 0
+    },
+    "FG": {
+      "label": "Production vendue services - France",
+      "valeur": 1115042
+    },
+    "FH": {
+      "label": "Production vendue services - Export",
+      "valeur": 0
+    },
+    "FI": {
+      "label": "Production vendue services - Total",
+      "valeur": 1115042
+    },
+    "FJ": {
+      "label": "Chiffre d'affaires net - France",
+      "valeur": 1350052
+    },
+    "FK": {
+      "label": "Chiffre d'affaires net - Export",
+      "valeur": 0
+    },
+    "FL": {
+      "label": "Chiffre d'affaires net - Total",
+      "valeur": 1350052
+    },
+    "FM": {
+      "label": "Production stockée",
+      "valeur": -42849
+    },
+    "FN": {
+      "label": "Production immobilisée",
+      "valeur": 0
+    },
+    "FO": {
+      "label": "Subventions d'exploitation",
+      "valeur": 0
+    },
+    "FP": {
+      "label": "Reprises sur amortissements et provisions, transferts de charges",
+      "valeur": 0
+    },
+    "FQ": {
+      "label": "Autres produits",
+      "valeur": 1
+    },
+    "FR": {
+      "label": "TOTAL DES PRODUITS D'EXPLOITATION (I)",
+      "valeur": 1307204
+    },
+    "FS": {
+      "label": "Achats de marchandises",
+      "valeur": 0
+    },
+    "FT": {
+      "label": "Variation de stocks (marchandises)",
+      "valeur": 0
+    },
+    "FU": {
+      "label": "Achats de matières premières et autres approvisionnements",
+      "valeur": 677457
+    },
+    "FV": {
+      "label": "Variation de stocks (matières premières et approvisionnements)",
+      "valeur": 11745
+    },
+    "FW": {
+      "label": "Autres achats et charges externes",
+      "valeur": 228064
+    },
+    "FX": {
+      "label": "Impôts, taxes et versements assimilés",
+      "valeur": 11747
+    },
+    "FY": {
+      "label": "Salaires et traitements",
+      "valeur": 239243
+    },
+    "FZ": {
+      "label": "Charges sociales",
+      "valeur": 93566
+    },
+    "GA": {
+      "label": "Dotations aux amortissements sur immobilisations",
+      "valeur": 17568
+    },
+    "GB": {
+      "label": "Dotations aux provisions sur immobilisations",
+      "valeur": 0
+    },
+    "GC": {
+      "label": "Dotations aux provisions sur actif circulant",
+      "valeur": 0
+    },
+    "GD": {
+      "label": "Dotations aux provisions pour risques et charges",
+      "valeur": 0
+    },
+    "GE": {
+      "label": "Autres charges",
+      "valeur": 2999
+    },
+    "GF": {
+      "label": "TOTAL DES CHARGES D'EXPLOITATION (II)",
+      "valeur": 1282388
+    },
+    "GG": {
+      "label": "RÉSULTAT D'EXPLOITATION",
+      "valeur": 24817
+    },
+    "GH": {
+      "label": "Bénéfice attribué ou perte transférée",
+      "valeur": 0
+    },
+    "GI": {
+      "label": "Perte supportée ou bénéfice transféré",
+      "valeur": 0
+    },
+    "GJ": {
+      "label": "Produits financiers de participations",
+      "valeur": 0
+    },
+    "GK": {
+      "label": "Produits des autres valeurs mobilières et créances de l'actif immobilisé",
+      "valeur": 0
+    },
+    "GL": {
+      "label": "Autres intérêts et produits assimilés",
+      "valeur": 0
+    },
+    "GM": {
+      "label": "Reprises sur provisions et transferts de charges (financiers)",
+      "valeur": 0
+    },
+    "GN": {
+      "label": "Différences positives de change",
+      "valeur": 0
+    },
+    "GO": {
+      "label": "Produits nets sur cessions de valeurs mobilières de placement",
+      "valeur": 0
+    },
+    "GP": {
+      "label": "TOTAL DES PRODUITS FINANCIERS (V)",
+      "valeur": 0
+    },
+    "GQ": {
+      "label": "Dotations financières aux amortissements et provisions",
+      "valeur": 0
+    },
+    "GR": {
+      "label": "Intérêts et charges assimilées",
+      "valeur": 1483
+    },
+    "GS": {
+      "label": "Différences négatives de change",
+      "valeur": 0
+    },
+    "GT": {
+      "label": "Charges nettes sur cessions de valeurs mobilières de placement",
+      "valeur": 0
+    },
+    "GU": {
+      "label": "TOTAL DES CHARGES FINANCIÈRES (VI)",
+      "valeur": 1483
+    },
+    "GV": {
+      "label": "RÉSULTAT FINANCIER",
+      "valeur": -1483
+    },
+    "GW": {
+      "label": "RÉSULTAT COURANT AVANT IMPÔTS",
+      "valeur": 23334
+    },
+    "HA": {
+      "label": "Produits exceptionnels sur opérations de gestion",
+      "valeur": 0
+    },
+    "HB": {
+      "label": "Produits exceptionnels sur opérations en capital",
+      "valeur": 0
+    },
+    "HC": {
+      "label": "Reprises sur provisions et transferts de charges (exceptionnels)",
+      "valeur": 0
+    },
+    "HD": {
+      "label": "Total des produits exceptionnels (VII)",
+      "valeur": 0
+    },
+    "HE": {
+      "label": "Charges exceptionnelles sur opérations de gestion",
+      "valeur": 90
+    },
+    "HF": {
+      "label": "Charges exceptionnelles sur opérations en capital",
+      "valeur": 2456
+    },
+    "HG": {
+      "label": "Dotations exceptionnelles aux amortissements et provisions",
+      "valeur": 0
+    },
+    "HH": {
+      "label": "Total des charges exceptionnelles (VIII)",
+      "valeur": 2546
+    },
+    "HI": {
+      "label": "RÉSULTAT EXCEPTIONNEL",
+      "valeur": -2546
+    },
+    "HJ": {
+      "label": "Participation des salariés aux résultats de l'entreprise",
+      "valeur": 0
+    },
+    "HK": {
+      "label": "Impôts sur les bénéfices",
+      "valeur": 0
+    },
+    "HL": {
+      "label": "TOTAL DES PRODUITS",
+      "valeur": 1307204
+    },
+    "HM": {
+      "label": "TOTAL DES CHARGES",
+      "valeur": 1286417
+    },
+    "HN": {
+      "label": "BÉNÉFICE OU PERTE",
+      "valeur": 20787
+    }
+  }
+}

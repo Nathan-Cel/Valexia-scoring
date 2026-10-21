@@ -5,7 +5,7 @@ every line of these forms has a fixed code (e.g. FL = chiffre d'affaires net),
 so the output is the same whatever accounting software produced the document.
 
 Usage: python extract.py <file.pdf> [<location>]
-Saves <file>.json in <location> (default: current directory).
+Saves <file>.json in <location> (default: the repository's output/ folder).
 """
 
 import html
@@ -165,6 +165,7 @@ COMPTE_RESULTAT_SUITE = {
 
 WORD_RE = re.compile(r'<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">(.*?)</word>')
 NUMBER_RE = re.compile(r"^[(-]?\d+\)?$")
+OUTPUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "output")
 ROW_TOLERANCE = 4  # max vertical gap (pt) between a code and its values
 THOUSANDS_GAP = 4  # max horizontal gap (pt) between digit groups of the same number
 
@@ -272,8 +273,9 @@ def extract_bilan(pdf_path):
 
 if __name__ == "__main__":
     pdf_path = sys.argv[1]
-    location = sys.argv[2] if len(sys.argv) > 2 else "."
+    location = sys.argv[2] if len(sys.argv) > 2 else OUTPUT_DIR
+    os.makedirs(location, exist_ok=True)
     output_path = os.path.join(location, os.path.splitext(os.path.basename(pdf_path))[0] + ".json")
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(extract_bilan(pdf_path), f, ensure_ascii=False, indent=2)
-    print(output_path)
+    print(os.path.normpath(output_path))
