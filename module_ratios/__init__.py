@@ -11,6 +11,7 @@ Utilisation dans la pipeline :
     resultats = calculer_tout(data, params={"PRIX": 900_000})  # tous les ratios -> {id: RatioResult}
 
     data = donnees_depuis_liasse(bilan)                      # bilan = sortie de module_extraction.extract_bilan
+    data = donnees_depuis_liasse(bilan, precedent=bilan_n1)  # + données N-1 lues sur la liasse précédente
 
 Une donnée absente (clé manquante ou None) donne status="missing", jamais 0.
 Une ligne vide de la liasse doit être transmise à 0.
@@ -22,7 +23,7 @@ from typing import Any
 
 from . import aggregates, ratios  # noqa: F401  (enregistre les agrégats et les ratios)
 from .fields import DEFAULT_PARAMS, FIELDS
-from .liasse import donnees_depuis_liasse
+from .liasse import donnees_depuis_liasse, trouver_precedent
 from .model import Datum, RatioResult, Status, Unit
 from .registry import AGGREGATES, RATIOS, Context, MissingData, NotSignificant
 
@@ -56,4 +57,5 @@ def ratios_demandes() -> list[str]:
 
 
 __all__ = ["AGGREGATES", "DEFAULT_PARAMS", "FIELDS", "RATIOS", "Datum", "RatioResult", "Status", "Unit",
-           "calculer", "calculer_tout", "donnees_depuis_liasse", "ratios_demandes"]
+           "calculer", "calculer_tout", "donnees_depuis_liasse", "ratios_demandes",
+           "trouver_precedent"]

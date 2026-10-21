@@ -1,8 +1,10 @@
 {
-  "fichier": "testing_doc/202409 - Comptes Annuels -SARL ENTREPRISE-A (3).pdf",
+  "fichier": "testing_doc/BILAN 2021  2022.pdf",
   "entreprise": "ENTREPRISE-A",
   "siret": "90000000100053",
-  "date_cloture": "2024-09-30",
+  "date_cloture": "2022-09-30",
+  "exercice": 2022,
+  "duree_mois": 12,
   "actif": {
     "AA": {
       "label": "Capital souscrit non appelé",
@@ -61,14 +63,14 @@
     "AR": {
       "label": "Installations techniques, matériel et outillage industriels",
       "brut": 102869,
-      "amort": 94458,
-      "net": 8411
+      "amort": 77517,
+      "net": 25352
     },
     "AT": {
       "label": "Autres immobilisations corporelles",
-      "brut": 60723,
-      "amort": 35431,
-      "net": 25292
+      "brut": 39993,
+      "amort": 21052,
+      "net": 18942
     },
     "AV": {
       "label": "Immobilisations en cours",
@@ -120,21 +122,21 @@
     },
     "BJ": {
       "label": "TOTAL (II) Actif immobilisé",
-      "brut": 180887,
-      "amort": 129889,
-      "net": 50999
+      "brut": 160158,
+      "amort": 98569,
+      "net": 61589
     },
     "BL": {
       "label": "Matières premières, approvisionnements",
-      "brut": 126279,
+      "brut": 132728,
       "amort": 0,
-      "net": 126279
+      "net": 132728
     },
     "BN": {
       "label": "En cours de production de biens",
-      "brut": 102043,
+      "brut": 105651,
       "amort": 0,
-      "net": 102043
+      "net": 105651
     },
     "BP": {
       "label": "En cours de production de services",
@@ -156,21 +158,21 @@
     },
     "BV": {
       "label": "Avances et acomptes versés sur commandes",
-      "brut": 0,
+      "brut": 963,
       "amort": 0,
-      "net": 0
+      "net": 963
     },
     "BX": {
       "label": "Clients et comptes rattachés",
-      "brut": 458278,
-      "amort": 39161,
-      "net": 419117
+      "brut": 503875,
+      "amort": 138387,
+      "net": 365488
     },
     "BZ": {
       "label": "Autres créances",
-      "brut": 92121,
+      "brut": 179137,
       "amort": 0,
-      "net": 92121
+      "net": 179137
     },
     "CB": {
       "label": "Capital souscrit et appelé, non versé",
@@ -186,21 +188,21 @@
     },
     "CF": {
       "label": "Disponibilités",
-      "brut": 37374,
+      "brut": 15216,
       "amort": 0,
-      "net": 37374
+      "net": 15216
     },
     "CH": {
       "label": "Charges constatées d'avance",
-      "brut": 4122,
+      "brut": 1940,
       "amort": 0,
-      "net": 4122
+      "net": 1940
     },
     "CJ": {
       "label": "TOTAL (III) Actif circulant",
-      "brut": 820218,
-      "amort": 39161,
-      "net": 781056
+      "brut": 939510,
+      "amort": 138387,
+      "net": 801123
     },
     "CW": {
       "label": "Frais d'émission d'emprunt à étaler",
@@ -222,9 +224,9 @@
     },
     "CO": {
       "label": "TOTAL GÉNÉRAL ACTIF",
-      "brut": 1001105,
-      "amort": 169050,
-      "net": 832055
+      "brut": 1099668,
+      "amort": 236956,
+      "net": 862712
     }
   },
   "passif": {
@@ -254,7 +256,7 @@
     },
     "DG": {
       "label": "Autres réserves",
-      "valeur": 349852
+      "valeur": 214187
     },
     "DH": {
       "label": "Report à nouveau",
@@ -262,7 +264,7 @@
     },
     "DI": {
       "label": "Résultat de l'exercice",
-      "valeur": 20787
+      "valeur": 94660
     },
     "DJ": {
       "label": "Subventions d'investissement",
@@ -274,7 +276,7 @@
     },
     "DL": {
       "label": "TOTAL (I) Capitaux propres",
-      "valeur": 379440
+      "valeur": 317648
     },
     "DM": {
       "label": "Produit des émissions de titres participatifs",
@@ -310,11 +312,11 @@
     },
     "DU": {
       "label": "Emprunts et dettes auprès des établissements de crédit",
-      "valeur": 23320
+      "valeur": 21524
     },
     "DV": {
       "label": "Emprunts et dettes financières divers",
-      "valeur": 83945
+      "valeur": 60398
     },
     "DW": {
       "label": "Avances et acomptes reçus sur commandes en cours",
@@ -322,19 +324,19 @@
     },
     "DX": {
       "label": "Dettes fournisseurs et comptes rattachés",
-      "valeur": 177676
+      "valeur": 322471
     },
     "DY": {
       "label": "Dettes fiscales et sociales",
-      "valeur": 99552
+      "valeur": 81488
     },
     "DZ": {
       "label": "Dettes sur immobilisations et comptes rattachés",
-      "valeur": 0
+      "valeur": 13774
     },
     "EA": {
       "label": "Autres dettes",
-      "valeur": 68124
+      "valeur": 45409
     },
     "EB": {
       "label": "Produits constatés d'avance",
@@ -342,7 +344,7 @@
     },
     "EC": {
       "label": "TOTAL (IV) Dettes",
-      "valeur": 452615
+      "valeur": 545064
     },
     "ED": {
       "label": "Écarts de conversion passif",
@@ -350,13 +352,13 @@
     },
     "EE": {
       "label": "TOTAL GÉNÉRAL PASSIF",
-      "valeur": 832055
+      "valeur": 862712
     }
   },
   "compte_resultat": {
     "FA": {
       "label": "Ventes de marchandises - France",
-      "valeur": 235010
+      "valeur": 653081
     },
     "FB": {
       "label": "Ventes de marchandises - Export",
@@ -364,7 +366,7 @@
     },
     "FC": {
       "label": "Ventes de marchandises - Total",
-      "valeur": 235010
+      "valeur": 653081
     },
     "FD": {
       "label": "Production vendue biens - France",
@@ -380,7 +382,7 @@
     },
     "FG": {
       "label": "Production vendue services - France",
-      "valeur": 1115042
+      "valeur": 1040619
     },
     "FH": {
       "label": "Production vendue services - Export",
@@ -388,11 +390,11 @@
     },
     "FI": {
       "label": "Production vendue services - Total",
-      "valeur": 1115042
+      "valeur": 1040619
     },
     "FJ": {
       "label": "Chiffre d'affaires net - France",
-      "valeur": 1350052
+      "valeur": 1693700
     },
     "FK": {
       "label": "Chiffre d'affaires net - Export",
@@ -400,11 +402,11 @@
     },
     "FL": {
       "label": "Chiffre d'affaires net - Total",
-      "valeur": 1350052
+      "valeur": 1693700
     },
     "FM": {
       "label": "Production stockée",
-      "valeur": -42849
+      "valeur": 15403
     },
     "FN": {
       "label": "Production immobilisée",
@@ -420,11 +422,11 @@
     },
     "FQ": {
       "label": "Autres produits",
-      "valeur": 1
+      "valeur": 7
     },
     "FR": {
       "label": "TOTAL DES PRODUITS D'EXPLOITATION (I)",
-      "valeur": 1307204
+      "valeur": 1709110
     },
     "FS": {
       "label": "Achats de marchandises",
@@ -436,31 +438,31 @@
     },
     "FU": {
       "label": "Achats de matières premières et autres approvisionnements",
-      "valeur": 677457
+      "valeur": 937067
     },
     "FV": {
       "label": "Variation de stocks (matières premières et approvisionnements)",
-      "valeur": 11745
+      "valeur": 12447
     },
     "FW": {
       "label": "Autres achats et charges externes",
-      "valeur": 228064
+      "valeur": 228617
     },
     "FX": {
       "label": "Impôts, taxes et versements assimilés",
-      "valeur": 11747
+      "valeur": 18249
     },
     "FY": {
       "label": "Salaires et traitements",
-      "valeur": 239243
+      "valeur": 284976
     },
     "FZ": {
       "label": "Charges sociales",
-      "valeur": 93566
+      "valeur": 94348
     },
     "GA": {
       "label": "Dotations aux amortissements sur immobilisations",
-      "valeur": 17568
+      "valeur": 11799
     },
     "GB": {
       "label": "Dotations aux provisions sur immobilisations",
@@ -468,7 +470,7 @@
     },
     "GC": {
       "label": "Dotations aux provisions sur actif circulant",
-      "valeur": 0
+      "valeur": 22954
     },
     "GD": {
       "label": "Dotations aux provisions pour risques et charges",
@@ -476,15 +478,15 @@
     },
     "GE": {
       "label": "Autres charges",
-      "valeur": 2999
+      "valeur": 3341
     },
     "GF": {
       "label": "TOTAL DES CHARGES D'EXPLOITATION (II)",
-      "valeur": 1282388
+      "valeur": 1613798
     },
     "GG": {
       "label": "RÉSULTAT D'EXPLOITATION",
-      "valeur": 24817
+      "valeur": 95312
     },
     "GH": {
       "label": "Bénéfice attribué ou perte transférée",
@@ -528,7 +530,7 @@
     },
     "GR": {
       "label": "Intérêts et charges assimilées",
-      "valeur": 1483
+      "valeur": 508
     },
     "GS": {
       "label": "Différences négatives de change",
@@ -540,15 +542,15 @@
     },
     "GU": {
       "label": "TOTAL DES CHARGES FINANCIÈRES (VI)",
-      "valeur": 1483
+      "valeur": 508
     },
     "GV": {
       "label": "RÉSULTAT FINANCIER",
-      "valeur": -1483
+      "valeur": -508
     },
     "GW": {
       "label": "RÉSULTAT COURANT AVANT IMPÔTS",
-      "valeur": 23334
+      "valeur": 94804
     },
     "HA": {
       "label": "Produits exceptionnels sur opérations de gestion",
@@ -568,11 +570,11 @@
     },
     "HE": {
       "label": "Charges exceptionnelles sur opérations de gestion",
-      "valeur": 90
+      "valeur": 144
     },
     "HF": {
       "label": "Charges exceptionnelles sur opérations en capital",
-      "valeur": 2456
+      "valeur": 0
     },
     "HG": {
       "label": "Dotations exceptionnelles aux amortissements et provisions",
@@ -580,11 +582,11 @@
     },
     "HH": {
       "label": "Total des charges exceptionnelles (VIII)",
-      "valeur": 2546
+      "valeur": 144
     },
     "HI": {
       "label": "RÉSULTAT EXCEPTIONNEL",
-      "valeur": -2546
+      "valeur": -144
     },
     "HJ": {
       "label": "Participation des salariés aux résultats de l'entreprise",
@@ -596,15 +598,15 @@
     },
     "HL": {
       "label": "TOTAL DES PRODUITS",
-      "valeur": 1307204
+      "valeur": 1709110
     },
     "HM": {
       "label": "TOTAL DES CHARGES",
-      "valeur": 1286417
+      "valeur": 1614450
     },
     "HN": {
       "label": "BÉNÉFICE OU PERTE",
-      "valeur": 20787
+      "valeur": 94660
     }
   }
 }

@@ -4,11 +4,13 @@ Relies on the DGFiP tax forms (liasse fiscale 2050 to 2053) included in the PDF:
 every line of these forms has a fixed code (e.g. FL = chiffre d'affaires net),
 so the output is the same whatever accounting software produced the document.
 
-Usage: python extract.py <file.pdf> [<location>]
-Saves <file>.json in <location> (default: the repository's output/ folder).
+Usage: python extract.py <file.pdf | folder> [<location>]
+Saves one <entreprise>_<date_cloture>.json per PDF in <location> (default: the repository's output/ folder),
+so several years of the same company never overwrite each other.
 """
 
 import html
+import itertools
 import json
 import os
 import re
@@ -253,7 +255,15 @@ def extract_metadata(words):
     if closing and "/" in closing:
         day, month, year = closing.split("/")
         closing = f"{year}-{month}-{day}"
-    return {"entreprise": " ".join(name), "siret": siret[:14], "date_cloture": closing}
+    # The number of months is printed digit by digit ("1 2") and followed by the previous exercise's duration.
+    months = "".join(itertools.takewhile(lambda w: w != "Durée", (w for w in words_right_of(words, "mois*") if w != "*")))
+    return {
+        "entreprise": " ".join(name),
+        "siret": siret[:14],
+        "date_cloture": closing,
+        "exercice": int(closing[:4]) if closing else None,
+        "duree_mois": int(months) if months.isdigit() else None,
+    }
 
 
 def extract_bilan(pdf_path):
@@ -271,16 +281,24 @@ def extract_bilan(pdf_path):
     }
 
 
+def extract_folder(folder):
+    """Extract every PDF of `folder`, sorted by company then closing date."""
+    pdfs = sorted(os.path.join(folder, f) for f in os.listdir(folder) if f.lower().endswith(".pdf"))
+    return sorted((extract_bilan(pdf) for pdf in pdfs), key=lambda b: (b["siret"], b["date_cloture"] or ""))
+
+
 def save_bilan(bilan, location=OUTPUT_DIR):
-    """Write `bilan` to <location>/<pdf name>.json and return the file path."""
+    """Write `bilan` to <location>/<entreprise>_<date_cloture>.json and return the file path."""
     os.makedirs(location, exist_ok=True)
-    output_path = os.path.join(location, os.path.splitext(os.path.basename(bilan["fichier"]))[0] + ".json")
+    name = re.sub(r"[^\w-]+", "_", bilan["entreprise"] or bilan["siret"]) + f"_{bilan['date_cloture']}.json"
+    output_path = os.path.join(location, name)
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(bilan, f, ensure_ascii=False, indent=2)
     return os.path.normpath(output_path)
 
 
 if __name__ == "__main__":
-    pdf_path = sys.argv[1]
+    source = sys.argv[1]
     location = sys.argv[2] if len(sys.argv) > 2 else OUTPUT_DIR
-    print(save_bilan(extract_bilan(pdf_path), location))
+    for bilan in extract_folder(source) if os.path.isdir(source) else [extract_bilan(source)]:
+        print(save_bilan(bilan, location))

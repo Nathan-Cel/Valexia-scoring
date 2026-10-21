@@ -1,12 +1,17 @@
 """Passage de la sortie de module_extraction (codes de la liasse 2050-2053) aux données d'entrée des ratios.
 
-Seules les données lisibles sur une liasse 2050-2053 d'un exercice sont produites. Les autres (N-1, renvois,
-annexes 2054/2057/2058, effectif) restent absentes : les ratios qui en dépendent sortent en status="missing".
+Les données N-1 sont lues sur la liasse de l'exercice précédent quand elle est fournie. Les autres données
+(renvois, annexes 2054/2057/2058, effectif) restent absentes : les ratios qui en dépendent sortent en
+status="missing".
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
+
+from .fields import DEFAULT_PARAMS
+from .model import Datum
+from .registry import AGGREGATES, Context
 
 # donnée -> (section de l'extraction, colonne, codes de la liasse sommés)
 MAPPING: dict[str, tuple[str, str, tuple[str, ...]]] = {
@@ -73,8 +78,19 @@ MAPPING: dict[str, tuple[str, str, tuple[str, ...]]] = {
 }
 
 
-def donnees_depuis_liasse(bilan: Mapping[str, Any]) -> dict[str, dict]:
-    """Données d'entrée de `calculer` / `calculer_tout`, avec le code liasse et le document source de chaque valeur."""
+# donnée N-1 -> donnée de l'exercice précédent (EBE est un agrégat, recalculé sur la liasse N-1)
+MAPPING_N1: dict[str, str] = {
+    "CA_N1": "CA",
+    "RN_N1": "RN",
+    "EBE_N1": "EBE",
+    "CP_N1": "CP",
+    "STOCKS_N1": "STOCKS",
+    "CLIENTS_N1": "CLIENTS",
+    "FOURN_N1": "FOURN",
+}
+
+
+def _donnees_exercice(bilan: Mapping[str, Any]) -> dict[str, dict]:
     return {
         key: {
             "value": sum(bilan[section][code][column] for code in codes),
@@ -83,3 +99,35 @@ def donnees_depuis_liasse(bilan: Mapping[str, Any]) -> dict[str, dict]:
         }
         for key, (section, column, codes) in MAPPING.items()
     }
+
+
+def _cloture_precedente(bilan: Mapping[str, Any]) -> str:
+    year, rest = bilan["date_cloture"].split("-", 1)
+    return f"{int(year) - 1}-{rest}"
+
+
+def trouver_precedent(bilan: Mapping[str, Any], bilans: Iterable[Mapping[str, Any]]) -> Mapping[str, Any] | None:
+    """La liasse de l'exercice précédent de la même entreprise parmi `bilans`, ou None."""
+    cloture = _cloture_precedente(bilan)
+    return next((b for b in bilans if b["siret"] == bilan["siret"] and b["date_cloture"] == cloture), None)
+
+
+def donnees_depuis_liasse(bilan: Mapping[str, Any], precedent: Mapping[str, Any] | None = None) -> dict[str, dict]:
+    """Données d'entrée de `calculer` / `calculer_tout`, avec le code liasse et le document source de chaque valeur.
+
+    `precedent` est la liasse de l'exercice N-1 (même SIRET, clôture un an avant) : elle fournit les données *_N1.
+    """
+    data = _donnees_exercice(bilan)
+    if precedent is None:
+        return data
+    if precedent["siret"] != bilan["siret"] or precedent["date_cloture"] != _cloture_precedente(bilan):
+        raise ValueError(f"{precedent['fichier']} n'est pas l'exercice précédent de {bilan['fichier']}")
+    data_n1 = _donnees_exercice(precedent)
+    ctx = Context({k: Datum.coerce(v) for k, v in data_n1.items()}, dict(DEFAULT_PARAMS))
+    for key, source in MAPPING_N1.items():
+        if source in AGGREGATES:
+            data[key] = {"value": AGGREGATES[source].func(ctx), "code": AGGREGATES[source].formula,
+                         "document": precedent.get("fichier"), "note": "calculé sur la liasse N-1"}
+        else:
+            data[key] = data_n1[source]
+    return data
