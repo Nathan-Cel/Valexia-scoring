@@ -1,8 +1,7 @@
-"""Passage de la sortie de module_extraction (codes de la liasse 2050-2053) aux données d'entrée des ratios.
+"""Passage de la sortie de module_extraction (codes de la liasse) aux données d'entrée des ratios.
 
-Les données N-1 sont lues sur la liasse de l'exercice précédent quand elle est fournie. Les autres données
-(renvois, annexes 2054/2057/2058, effectif) restent absentes : les ratios qui en dépendent sortent en
-status="missing".
+Les données N-1 sont lues sur la liasse de l'exercice précédent quand elle est fournie : sans elle, les ratios
+qui en dépendent sortent en status="missing".
 """
 from __future__ import annotations
 
@@ -47,6 +46,7 @@ MAPPING: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "DOT_EXC": ("compte_resultat", "valeur", ("HG",)),
     "IS": ("compte_resultat", "valeur", ("HK",)),
     "RN": ("compte_resultat", "valeur", ("HN",)),
+    "TRANSFERTS": ("compte_resultat", "valeur", ("A1",)),
     # --- Bilan actif (2050) ---
     "IMMO_BRUT": ("actif", "brut", ("BJ",)),
     "AMORT": ("actif", "amort", ("BJ",)),
@@ -75,6 +75,13 @@ MAPPING: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "PCA": ("passif", "valeur", ("EB",)),
     "TOTAL_DETTES": ("passif", "valeur", ("EC",)),
     "TOTAL_PASSIF": ("passif", "valeur", ("EE",)),
+    "CBC": ("passif", "valeur", ("EH",)),
+    # --- Annexes (2054 / 2057 / 2058-C / 2059-E) ---
+    "CAPEX": ("annexes", "valeur", ("ØJ",)),
+    "ACTIF_1AN": ("annexes", "valeur", ("VU",)),
+    "DETTES_1AN": ("annexes", "valeur", ("VZ",)),
+    "DIV": ("annexes", "valeur", ("ZE",)),
+    "EFF": ("annexes", "valeur", ("YP",)),
 }
 
 

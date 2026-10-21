@@ -2,8 +2,8 @@ entreprise,exercice,n1_disponible,id,famille,ratio,valeur,affichage,unite,status
 ENTREPRISE-A,2023,True,R01.1,1. Croissance & activité,Croissance du chiffre d'affaires,-0.07078821515026273,-7.1%,pct,ok,P1,True,(CA − CA_N1) / CA_N1,
 ENTREPRISE-A,2023,True,R01.2,1. Croissance & activité,Croissance de l'EBE,0.23585634075217954,23.6%,pct,ok,P2,False,(EBE − EBE_N1) / |EBE_N1|,
 ENTREPRISE-A,2023,True,R01.3,1. Croissance & activité,Croissance du résultat net,-0.5668180857806888,-56.7%,pct,ok,P3,False,(RN − RN_N1) / |RN_N1|,
-ENTREPRISE-A,2023,True,R01.4,1. Croissance & activité,Productivité apparente (CA par salarié),,,eur,missing,P3,False,CA / EFF,donnée manquante : EFF
-ENTREPRISE-A,2023,True,R01.5,1. Croissance & activité,Valeur ajoutée par salarié,,,eur,missing,P3,False,VA / EFF,donnée manquante : EFF
+ENTREPRISE-A,2023,True,R01.4,1. Croissance & activité,Productivité apparente (CA par salarié),224829.42857142858,"224,829 €",eur,ok,P3,False,CA / EFF,
+ENTREPRISE-A,2023,True,R01.5,1. Croissance & activité,Valeur ajoutée par salarié,72192.28571428571,"72,192 €",eur,ok,P3,False,VA / EFF,
 ENTREPRISE-A,2023,True,R02.1,2. Marges & formation du résultat (SIG),Taux de marge commerciale,0.9761154190816963,97.6%,pct,ok,P2,False,MARGE_COM / VM,
 ENTREPRISE-A,2023,True,R02.2,2. Marges & formation du résultat (SIG),Taux de marge brute globale,0.44310925234749393,44.3%,pct,ok,P2,False,(MARGE_COM + PROD − (ACH_MP + VAR_MP)) / CA,
 ENTREPRISE-A,2023,True,R02.3,2. Marges & formation du résultat (SIG),Taux de valeur ajoutée,0.32109802605912036,32.1%,pct,ok,P2,False,VA / CA,
@@ -31,16 +31,16 @@ ENTREPRISE-A,2023,True,R05.1,5. Structure financière & endettement,Ratio de sol
 ENTREPRISE-A,2023,True,R05.2,5. Structure financière & endettement,Gearing (dettes financières / CP),0.2683715690976211,0.27 x,x,ok,P1,True,DETTES_FIN / CP,
 ENTREPRISE-A,2023,True,R05.3,5. Structure financière & endettement,Endettement net / CP,0.20323321771522257,0.20 x,x,ok,P2,False,DETTE_NETTE / CP,
 ENTREPRISE-A,2023,True,R05.4,5. Structure financière & endettement,Dette nette / EBE,0.4421273549999393,0.44 x,x,ok,P1,True,DETTE_NETTE / EBE,
-ENTREPRISE-A,2023,True,R05.5,5. Structure financière & endettement,Capacité de remboursement,,,x,missing,P2,False,DETTES_FIN / CAF,donnée manquante : TRANSFERTS
+ENTREPRISE-A,2023,True,R05.5,5. Structure financière & endettement,Capacité de remboursement,31.98803589232303,31.99 x,x,ok,P2,False,DETTES_FIN / CAF,
 ENTREPRISE-A,2023,True,R05.6,5. Structure financière & endettement,Couverture des intérêts,76.46660884648742,76.47 x,x,ok,P2,False,RE / INT,
 ENTREPRISE-A,2023,True,R05.7,5. Structure financière & endettement,Poids des frais financiers,0.0069937280877339835,0.7%,pct,ok,P3,False,CFIN / EBE,
 ENTREPRISE-A,2023,True,R05.8,5. Structure financière & endettement,Taux d'endettement global,0.5671124049954557,56.7%,pct,ok,P3,False,TOTAL_DETTES / TOTAL_PASSIF,
 ENTREPRISE-A,2023,True,R05.9,5. Structure financière & endettement,"Capitaux propres / capital social (alerte légale < 0,5)",44.8315,44.83 x,x,ok,P1,False,CP / CAPITAL,
 ENTREPRISE-A,2023,True,R05.10,5. Structure financière & endettement,Variation des capitaux propres,0.1290862841887876,12.9%,pct,ok,P3,False,(CP − CP_N1) / |CP_N1|,
-ENTREPRISE-A,2023,True,R06.1,6. Liquidité (approche patrimoniale),Fonds de roulement patrimonial,,,eur,missing,P2,False,ACTIF_CIRC − DETTES_1AN,donnée manquante : DETTES_1AN
-ENTREPRISE-A,2023,True,R06.2,6. Liquidité (approche patrimoniale),Liquidité générale,,,x,missing,P1,False,(STOCKS + ACTIF_1AN + TRESO) / DETTES_1AN,donnée manquante : ACTIF_1AN
-ENTREPRISE-A,2023,True,R06.3,6. Liquidité (approche patrimoniale),Liquidité réduite,,,x,missing,P2,False,(ACTIF_1AN + TRESO) / DETTES_1AN,donnée manquante : ACTIF_1AN
-ENTREPRISE-A,2023,True,R06.4,6. Liquidité (approche patrimoniale),Liquidité immédiate,,,x,missing,P2,False,TRESO / DETTES_1AN,donnée manquante : DETTES_1AN
+ENTREPRISE-A,2023,True,R06.1,6. Liquidité (approche patrimoniale),Fonds de roulement patrimonial,315771.0,"315,771 €",eur,ok,P2,False,ACTIF_CIRC − DETTES_1AN,
+ENTREPRISE-A,2023,True,R06.2,6. Liquidité (approche patrimoniale),Liquidité générale,1.6687672576538324,1.67 x,x,ok,P1,False,(STOCKS + ACTIF_1AN + TRESO) / DETTES_1AN,
+ENTREPRISE-A,2023,True,R06.3,6. Liquidité (approche patrimoniale),Liquidité réduite,1.035194976497119,1.04 x,x,ok,P2,False,(ACTIF_1AN + TRESO) / DETTES_1AN,
+ENTREPRISE-A,2023,True,R06.4,6. Liquidité (approche patrimoniale),Liquidité immédiate,0.052317704309346735,0.05 x,x,ok,P2,False,TRESO / DETTES_1AN,
 ENTREPRISE-A,2023,True,R07.1,7. Cycle d'exploitation & BFR,BFR d'exploitation,367155.0,"367,155 €",eur,ok,P1,True,STOCKS + CLIENTS − FOURN,
 ENTREPRISE-A,2023,True,R07.2,7. Cycle d'exploitation & BFR,BFR d'exploitation en jours de CA,85.15126705578705,85 j,days,ok,P1,True,BFR_EXP / CA × JOURS,
 ENTREPRISE-A,2023,True,R07.3,7. Cycle d'exploitation & BFR,Délai clients (DSO),68.00528464118194,68 j,days,ok,P1,False,CLIENTS / (CA × COEF_TVA) × JOURS,
@@ -48,20 +48,20 @@ ENTREPRISE-A,2023,True,R07.4,7. Cycle d'exploitation & BFR,Délai fournisseurs (
 ENTREPRISE-A,2023,True,R07.5,7. Cycle d'exploitation & BFR,Rotation des stocks (jours),112.77351560972787,113 j,days,ok,P2,False,STOCKS / CONSO × JOURS,
 ENTREPRISE-A,2023,True,R07.6,7. Cycle d'exploitation & BFR,Variation du BFR d'exploitation,85759.0,"85,759 €",eur,ok,P2,False,BFR_EXP − BFR_EXP_N1,
 ENTREPRISE-A,2023,True,R07.7,7. Cycle d'exploitation & BFR,Variation des dettes fournisseurs,-0.17006180400718204,-17.0%,pct,ok,P3,False,(FOURN − FOURN_N1) / FOURN_N1,
-ENTREPRISE-A,2023,True,R08.1,8. Flux de trésorerie & autofinancement,Capacité d'autofinancement (CAF),,,eur,missing,P1,False,CAF (méthode soustractive PCG),donnée manquante : TRANSFERTS
-ENTREPRISE-A,2023,True,R08.2,8. Flux de trésorerie & autofinancement,CAF / CA,,,pct,missing,P2,False,CAF / CA,donnée manquante : TRANSFERTS
-ENTREPRISE-A,2023,True,R08.3,8. Flux de trésorerie & autofinancement,Free cash flow,,,eur,missing,P1,False,NOPAT + DOT_AM − DELTA_BFR − CAPEX,donnée manquante : CAPEX
-ENTREPRISE-A,2023,True,R08.4,8. Flux de trésorerie & autofinancement,Conversion de l'EBE en cash,,,pct,missing,P3,False,(EBE − DELTA_BFR − CAPEX) / EBE,donnée manquante : CAPEX
-ENTREPRISE-A,2023,True,R08.5,8. Flux de trésorerie & autofinancement,Taux d'investissement,,,pct,missing,P3,False,CAPEX / CA,donnée manquante : CAPEX
-ENTREPRISE-A,2023,True,R08.6,8. Flux de trésorerie & autofinancement,Investissements / dotations,,,x,missing,P3,False,CAPEX / DOT_AM,donnée manquante : CAPEX
+ENTREPRISE-A,2023,True,R08.1,8. Flux de trésorerie & autofinancement,Capacité d'autofinancement (CAF),3009.0,"3,009 €",eur,ok,P1,False,CAF (méthode soustractive PCG),
+ENTREPRISE-A,2023,True,R08.2,8. Flux de trésorerie & autofinancement,CAF / CA,0.0019119256121783751,0.2%,pct,ok,P2,False,CAF / CA,
+ENTREPRISE-A,2023,True,R08.3,8. Flux de trésorerie & autofinancement,Free cash flow,-24249.5,"-24,250 €",eur,ok,P1,False,NOPAT + DOT_AM − DELTA_BFR − CAPEX,
+ENTREPRISE-A,2023,True,R08.4,8. Flux de trésorerie & autofinancement,Conversion de l'EBE en cash,0.35856049301840326,35.9%,pct,ok,P3,False,(EBE − DELTA_BFR − CAPEX) / EBE,
+ENTREPRISE-A,2023,True,R08.5,8. Flux de trésorerie & autofinancement,Taux d'investissement,0.012701692584727723,1.3%,pct,ok,P3,False,CAPEX / CA,
+ENTREPRISE-A,2023,True,R08.6,8. Flux de trésorerie & autofinancement,Investissements / dotations,1.3001626016260162,1.30 x,x,ok,P3,False,CAPEX / DOT_AM,
 ENTREPRISE-A,2023,True,R08.7,8. Flux de trésorerie & autofinancement,Taux de vétusté des immobilisations,0.6966637101726137,69.7%,pct,ok,P2,False,AMORT_CORP / IMMO_CORP,
-ENTREPRISE-A,2023,True,R08.8,8. Flux de trésorerie & autofinancement,Taux de distribution,,,pct,missing,P3,False,DIV / RN_N1,donnée manquante : DIV
+ENTREPRISE-A,2023,True,R08.8,8. Flux de trésorerie & autofinancement,Taux de distribution,0.0,0.0%,pct,ok,P3,False,DIV / RN_N1,
 ENTREPRISE-A,2023,True,R09.1,9. Valorisation & décision d'acquisition,Prix / EBE,,,x,missing,P1,True,PRIX / EBE,donnée manquante : PRIX
 ENTREPRISE-A,2023,True,R09.2,9. Valorisation & décision d'acquisition,Valeur d'entreprise / EBE,,,x,missing,P2,False,(PRIX + DETTE_NETTE) / EBE,donnée manquante : PRIX
 ENTREPRISE-A,2023,True,R09.3,9. Valorisation & décision d'acquisition,Prix / résultat net (PER),,,x,missing,P3,False,PRIX / RN,donnée manquante : PRIX
 ENTREPRISE-A,2023,True,R09.4,9. Valorisation & décision d'acquisition,Prix / capitaux propres,,,x,missing,P3,False,PRIX / CP,donnée manquante : PRIX
 ENTREPRISE-A,2023,True,R09.5,9. Valorisation & décision d'acquisition,VAN du projet de reprise,,,eur,missing,P2,False,Σ FCF_PREV_t / (1 + WACC)^t − PRIX,donnée manquante : FCF_PREV
-ENTREPRISE-A,2023,True,R10.1,10. Indicateurs startup & trésorerie,Burn rate mensuel,,,eur,missing,P2,False,"max(0, −FCF) / 12",donnée manquante : CAPEX
-ENTREPRISE-A,2023,True,R10.2,10. Indicateurs startup & trésorerie,Runway (autonomie de trésorerie),,,months,missing,P2,False,TRESO / burn rate mensuel,donnée manquante : CAPEX
-ENTREPRISE-A,2023,True,R10.3,10. Indicateurs startup & trésorerie,Trésorerie nette,,,eur,missing,P1,False,TRESO − CBC,donnée manquante : CBC
+ENTREPRISE-A,2023,True,R10.1,10. Indicateurs startup & trésorerie,Burn rate mensuel,2020.7916666666667,"2,021 €",eur,ok,P2,False,"max(0, −FCF) / 12",
+ENTREPRISE-A,2023,True,R10.2,10. Indicateurs startup & trésorerie,Runway (autonomie de trésorerie),11.56081568692138,11.6 mois,months,ok,P2,False,TRESO / burn rate mensuel,
+ENTREPRISE-A,2023,True,R10.3,10. Indicateurs startup & trésorerie,Trésorerie nette,23362.0,"23,362 €",eur,ok,P1,False,TRESO − CBC,
 ENTREPRISE-A,2023,True,R10.4,10. Indicateurs startup & trésorerie,Trésorerie en jours de charges,5.888149649388717,6 j,days,ok,P3,False,TRESO / CHARGES_DECAISS × JOURS,

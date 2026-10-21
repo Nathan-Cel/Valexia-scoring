@@ -2,8 +2,8 @@ entreprise,exercice,n1_disponible,id,famille,ratio,valeur,affichage,unite,status
 ENTREPRISE-A,2022,False,R01.1,1. Croissance & activité,Croissance du chiffre d'affaires,,,pct,missing,P1,True,(CA − CA_N1) / CA_N1,donnée manquante : CA_N1
 ENTREPRISE-A,2022,False,R01.2,1. Croissance & activité,Croissance de l'EBE,,,pct,missing,P2,False,(EBE − EBE_N1) / |EBE_N1|,donnée manquante : EBE_N1
 ENTREPRISE-A,2022,False,R01.3,1. Croissance & activité,Croissance du résultat net,,,pct,missing,P3,False,(RN − RN_N1) / |RN_N1|,donnée manquante : RN_N1
-ENTREPRISE-A,2022,False,R01.4,1. Croissance & activité,Productivité apparente (CA par salarié),,,eur,missing,P3,False,CA / EFF,donnée manquante : EFF
-ENTREPRISE-A,2022,False,R01.5,1. Croissance & activité,Valeur ajoutée par salarié,,,eur,missing,P3,False,VA / EFF,donnée manquante : EFF
+ENTREPRISE-A,2022,False,R01.4,1. Croissance & activité,Productivité apparente (CA par salarié),211712.5,"211,712 €",eur,ok,P3,False,CA / EFF,
+ENTREPRISE-A,2022,False,R01.5,1. Croissance & activité,Valeur ajoutée par salarié,66371.5,"66,372 €",eur,ok,P3,False,VA / EFF,
 ENTREPRISE-A,2022,False,R02.1,2. Marges & formation du résultat (SIG),Taux de marge commerciale,1.0,100.0%,pct,ok,P2,False,MARGE_COM / VM,
 ENTREPRISE-A,2022,False,R02.2,2. Marges & formation du résultat (SIG),Taux de marge brute globale,0.44847906949282634,44.8%,pct,ok,P2,False,(MARGE_COM + PROD − (ACH_MP + VAR_MP)) / CA,
 ENTREPRISE-A,2022,False,R02.3,2. Marges & formation du résultat (SIG),Taux de valeur ajoutée,0.31349825825116606,31.3%,pct,ok,P2,False,VA / CA,
@@ -31,16 +31,16 @@ ENTREPRISE-A,2022,False,R05.1,5. Structure financière & endettement,Ratio de so
 ENTREPRISE-A,2022,False,R05.2,5. Structure financière & endettement,Gearing (dettes financières / CP),0.25790182843902687,0.26 x,x,ok,P1,True,DETTES_FIN / CP,
 ENTREPRISE-A,2022,False,R05.3,5. Structure financière & endettement,Endettement net / CP,0.20999974814889438,0.21 x,x,ok,P2,False,DETTE_NETTE / CP,
 ENTREPRISE-A,2022,False,R05.4,5. Structure financière & endettement,Dette nette / EBE,0.5000487260024438,0.50 x,x,ok,P1,True,DETTE_NETTE / EBE,
-ENTREPRISE-A,2022,False,R05.5,5. Structure financière & endettement,Capacité de remboursement,,,x,missing,P2,False,DETTES_FIN / CAF,donnée manquante : TRANSFERTS
+ENTREPRISE-A,2022,False,R05.5,5. Structure financière & endettement,Capacité de remboursement,0.6330275938275135,0.63 x,x,ok,P2,False,DETTES_FIN / CAF,
 ENTREPRISE-A,2022,False,R05.6,5. Structure financière & endettement,Couverture des intérêts,187.6220472440945,187.62 x,x,ok,P2,False,RE / INT,
 ENTREPRISE-A,2022,False,R05.7,5. Structure financière & endettement,Poids des frais financiers,0.003808124498684398,0.4%,pct,ok,P3,False,CFIN / EBE,
 ENTREPRISE-A,2022,False,R05.8,5. Structure financière & endettement,Taux d'endettement global,0.6318029655319504,63.2%,pct,ok,P3,False,TOTAL_DETTES / TOTAL_PASSIF,
 ENTREPRISE-A,2022,False,R05.9,5. Structure financière & endettement,"Capitaux propres / capital social (alerte légale < 0,5)",39.706,39.71 x,x,ok,P1,False,CP / CAPITAL,
 ENTREPRISE-A,2022,False,R05.10,5. Structure financière & endettement,Variation des capitaux propres,,,pct,missing,P3,False,(CP − CP_N1) / |CP_N1|,donnée manquante : CP_N1
-ENTREPRISE-A,2022,False,R06.1,6. Liquidité (approche patrimoniale),Fonds de roulement patrimonial,,,eur,missing,P2,False,ACTIF_CIRC − DETTES_1AN,donnée manquante : DETTES_1AN
-ENTREPRISE-A,2022,False,R06.2,6. Liquidité (approche patrimoniale),Liquidité générale,,,x,missing,P1,False,(STOCKS + ACTIF_1AN + TRESO) / DETTES_1AN,donnée manquante : ACTIF_1AN
-ENTREPRISE-A,2022,False,R06.3,6. Liquidité (approche patrimoniale),Liquidité réduite,,,x,missing,P2,False,(ACTIF_1AN + TRESO) / DETTES_1AN,donnée manquante : ACTIF_1AN
-ENTREPRISE-A,2022,False,R06.4,6. Liquidité (approche patrimoniale),Liquidité immédiate,,,x,missing,P2,False,TRESO / DETTES_1AN,donnée manquante : DETTES_1AN
+ENTREPRISE-A,2022,False,R06.1,6. Liquidité (approche patrimoniale),Fonds de roulement patrimonial,268691.0,"268,691 €",eur,ok,P2,False,ACTIF_CIRC − DETTES_1AN,
+ENTREPRISE-A,2022,False,R06.2,6. Liquidité (approche patrimoniale),Liquidité générale,1.41455434684617,1.41 x,x,ok,P1,False,(STOCKS + ACTIF_1AN + TRESO) / DETTES_1AN,
+ENTREPRISE-A,2022,False,R06.3,6. Liquidité (approche patrimoniale),Liquidité réduite,0.9668370796646333,0.97 x,x,ok,P2,False,(ACTIF_1AN + TRESO) / DETTES_1AN,
+ENTREPRISE-A,2022,False,R06.4,6. Liquidité (approche patrimoniale),Liquidité immédiate,0.028578297322474983,0.03 x,x,ok,P2,False,TRESO / DETTES_1AN,
 ENTREPRISE-A,2022,False,R07.1,7. Cycle d'exploitation & BFR,BFR d'exploitation,281396.0,"281,396 €",eur,ok,P1,True,STOCKS + CLIENTS − FOURN,
 ENTREPRISE-A,2022,False,R07.2,7. Cycle d'exploitation & BFR,BFR d'exploitation en jours de CA,60.64210899214737,61 j,days,ok,P1,True,BFR_EXP / CA × JOURS,
 ENTREPRISE-A,2022,False,R07.3,7. Cycle d'exploitation & BFR,Délai clients (DSO),65.63692901143453,66 j,days,ok,P1,False,CLIENTS / (CA × COEF_TVA) × JOURS,
@@ -48,14 +48,14 @@ ENTREPRISE-A,2022,False,R07.4,7. Cycle d'exploitation & BFR,Délai fournisseurs 
 ENTREPRISE-A,2022,False,R07.5,7. Cycle d'exploitation & BFR,Rotation des stocks (jours),91.63459938452725,92 j,days,ok,P2,False,STOCKS / CONSO × JOURS,
 ENTREPRISE-A,2022,False,R07.6,7. Cycle d'exploitation & BFR,Variation du BFR d'exploitation,,,eur,missing,P2,False,BFR_EXP − BFR_EXP_N1,donnée manquante : STOCKS_N1
 ENTREPRISE-A,2022,False,R07.7,7. Cycle d'exploitation & BFR,Variation des dettes fournisseurs,,,pct,missing,P3,False,(FOURN − FOURN_N1) / FOURN_N1,donnée manquante : FOURN_N1
-ENTREPRISE-A,2022,False,R08.1,8. Flux de trésorerie & autofinancement,Capacité d'autofinancement (CAF),,,eur,missing,P1,False,CAF (méthode soustractive PCG),donnée manquante : TRANSFERTS
-ENTREPRISE-A,2022,False,R08.2,8. Flux de trésorerie & autofinancement,CAF / CA,,,pct,missing,P2,False,CAF / CA,donnée manquante : TRANSFERTS
+ENTREPRISE-A,2022,False,R08.1,8. Flux de trésorerie & autofinancement,Capacité d'autofinancement (CAF),129413.0,"129,413 €",eur,ok,P1,False,CAF (méthode soustractive PCG),
+ENTREPRISE-A,2022,False,R08.2,8. Flux de trésorerie & autofinancement,CAF / CA,0.07640845486213615,7.6%,pct,ok,P2,False,CAF / CA,
 ENTREPRISE-A,2022,False,R08.3,8. Flux de trésorerie & autofinancement,Free cash flow,,,eur,missing,P1,False,NOPAT + DOT_AM − DELTA_BFR − CAPEX,donnée manquante : STOCKS_N1
 ENTREPRISE-A,2022,False,R08.4,8. Flux de trésorerie & autofinancement,Conversion de l'EBE en cash,,,pct,missing,P3,False,(EBE − DELTA_BFR − CAPEX) / EBE,donnée manquante : STOCKS_N1
-ENTREPRISE-A,2022,False,R08.5,8. Flux de trésorerie & autofinancement,Taux d'investissement,,,pct,missing,P3,False,CAPEX / CA,donnée manquante : CAPEX
-ENTREPRISE-A,2022,False,R08.6,8. Flux de trésorerie & autofinancement,Investissements / dotations,,,x,missing,P3,False,CAPEX / DOT_AM,donnée manquante : CAPEX
+ENTREPRISE-A,2022,False,R08.5,8. Flux de trésorerie & autofinancement,Taux d'investissement,0.018340910432780303,1.8%,pct,ok,P3,False,CAPEX / CA,
+ENTREPRISE-A,2022,False,R08.6,8. Flux de trésorerie & autofinancement,Investissements / dotations,2.632765488600729,2.63 x,x,ok,P3,False,CAPEX / DOT_AM,
 ENTREPRISE-A,2022,False,R08.7,8. Flux de trésorerie & autofinancement,Taux de vétusté des immobilisations,0.6899595413755932,69.0%,pct,ok,P2,False,AMORT_CORP / IMMO_CORP,
-ENTREPRISE-A,2022,False,R08.8,8. Flux de trésorerie & autofinancement,Taux de distribution,,,pct,missing,P3,False,DIV / RN_N1,donnée manquante : DIV
+ENTREPRISE-A,2022,False,R08.8,8. Flux de trésorerie & autofinancement,Taux de distribution,,,pct,missing,P3,False,DIV / RN_N1,donnée manquante : RN_N1
 ENTREPRISE-A,2022,False,R09.1,9. Valorisation & décision d'acquisition,Prix / EBE,,,x,missing,P1,True,PRIX / EBE,donnée manquante : PRIX
 ENTREPRISE-A,2022,False,R09.2,9. Valorisation & décision d'acquisition,Valeur d'entreprise / EBE,,,x,missing,P2,False,(PRIX + DETTE_NETTE) / EBE,donnée manquante : PRIX
 ENTREPRISE-A,2022,False,R09.3,9. Valorisation & décision d'acquisition,Prix / résultat net (PER),,,x,missing,P3,False,PRIX / RN,donnée manquante : PRIX
@@ -63,5 +63,5 @@ ENTREPRISE-A,2022,False,R09.4,9. Valorisation & décision d'acquisition,Prix / c
 ENTREPRISE-A,2022,False,R09.5,9. Valorisation & décision d'acquisition,VAN du projet de reprise,,,eur,missing,P2,False,Σ FCF_PREV_t / (1 + WACC)^t − PRIX,donnée manquante : FCF_PREV
 ENTREPRISE-A,2022,False,R10.1,10. Indicateurs startup & trésorerie,Burn rate mensuel,,,eur,missing,P2,False,"max(0, −FCF) / 12",donnée manquante : STOCKS_N1
 ENTREPRISE-A,2022,False,R10.2,10. Indicateurs startup & trésorerie,Runway (autonomie de trésorerie),,,months,missing,P2,False,TRESO / burn rate mensuel,donnée manquante : STOCKS_N1
-ENTREPRISE-A,2022,False,R10.3,10. Indicateurs startup & trésorerie,Trésorerie nette,,,eur,missing,P1,False,TRESO − CBC,donnée manquante : CBC
+ENTREPRISE-A,2022,False,R10.3,10. Indicateurs startup & trésorerie,Trésorerie nette,15216.0,"15,216 €",eur,ok,P1,False,TRESO − CBC,
 ENTREPRISE-A,2022,False,R10.4,10. Indicateurs startup & trésorerie,Trésorerie en jours de charges,3.52467214654529,4 j,days,ok,P3,False,TRESO / CHARGES_DECAISS × JOURS,
