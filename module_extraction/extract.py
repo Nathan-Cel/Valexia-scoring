@@ -271,11 +271,16 @@ def extract_bilan(pdf_path):
     }
 
 
+def save_bilan(bilan, location=OUTPUT_DIR):
+    """Write `bilan` to <location>/<pdf name>.json and return the file path."""
+    os.makedirs(location, exist_ok=True)
+    output_path = os.path.join(location, os.path.splitext(os.path.basename(bilan["fichier"]))[0] + ".json")
+    with open(output_path, "w", encoding="utf-8") as f:
+        json.dump(bilan, f, ensure_ascii=False, indent=2)
+    return os.path.normpath(output_path)
+
+
 if __name__ == "__main__":
     pdf_path = sys.argv[1]
     location = sys.argv[2] if len(sys.argv) > 2 else OUTPUT_DIR
-    os.makedirs(location, exist_ok=True)
-    output_path = os.path.join(location, os.path.splitext(os.path.basename(pdf_path))[0] + ".json")
-    with open(output_path, "w", encoding="utf-8") as f:
-        json.dump(extract_bilan(pdf_path), f, ensure_ascii=False, indent=2)
-    print(os.path.normpath(output_path))
+    print(save_bilan(extract_bilan(pdf_path), location))
