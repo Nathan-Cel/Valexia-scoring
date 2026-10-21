@@ -1,0 +1,279 @@
+"""Extract the balance sheet and income statement of a French "bilan comptable" PDF.
+
+Relies on the DGFiP tax forms (liasse fiscale 2050 to 2053) included in the PDF:
+every line of these forms has a fixed code (e.g. FL = chiffre d'affaires net),
+so the output is the same whatever accounting software produced the document.
+
+Usage: python extract.py <file.pdf> [<location>]
+Saves <file>.json in <location> (default: current directory).
+"""
+
+import html
+import json
+import os
+import re
+import subprocess
+import sys
+
+# 2050 - Bilan actif: brut code -> (amortissements code, label).
+# Lines with no amortissements code have their value in the net column only.
+ACTIF = {
+    "AA": (None, "Capital souscrit non appelé"),
+    "AB": ("AC", "Frais d'établissement"),
+    "CX": ("CQ", "Frais de développement"),
+    "AF": ("AG", "Concessions, brevets et droits similaires"),
+    "AH": ("AI", "Fonds commercial"),
+    "AJ": ("AK", "Autres immobilisations incorporelles"),
+    "AL": ("AM", "Avances et acomptes sur immobilisations incorporelles"),
+    "AN": ("AO", "Terrains"),
+    "AP": ("AQ", "Constructions"),
+    "AR": ("AS", "Installations techniques, matériel et outillage industriels"),
+    "AT": ("AU", "Autres immobilisations corporelles"),
+    "AV": ("AW", "Immobilisations en cours"),
+    "AX": ("AY", "Avances et acomptes"),
+    "CS": ("CT", "Participations évaluées selon la méthode de mise en équivalence"),
+    "CU": ("CV", "Autres participations"),
+    "BB": ("BC", "Créances rattachées à des participations"),
+    "BD": ("BE", "Autres titres immobilisés"),
+    "BF": ("BG", "Prêts"),
+    "BH": ("BI", "Autres immobilisations financières"),
+    "BJ": ("BK", "TOTAL (II) Actif immobilisé"),
+    "BL": ("BM", "Matières premières, approvisionnements"),
+    "BN": ("BO", "En cours de production de biens"),
+    "BP": ("BQ", "En cours de production de services"),
+    "BR": ("BS", "Produits intermédiaires et finis"),
+    "BT": ("BU", "Marchandises"),
+    "BV": ("BW", "Avances et acomptes versés sur commandes"),
+    "BX": ("BY", "Clients et comptes rattachés"),
+    "BZ": ("CA", "Autres créances"),
+    "CB": ("CC", "Capital souscrit et appelé, non versé"),
+    "CD": ("CE", "Valeurs mobilières de placement"),
+    "CF": ("CG", "Disponibilités"),
+    "CH": ("CI", "Charges constatées d'avance"),
+    "CJ": ("CK", "TOTAL (III) Actif circulant"),
+    "CW": (None, "Frais d'émission d'emprunt à étaler"),
+    "CM": (None, "Primes de remboursement des obligations"),
+    "CN": (None, "Écarts de conversion actif"),
+    "CO": ("1A", "TOTAL GÉNÉRAL ACTIF"),
+}
+
+# 2051 - Bilan passif
+PASSIF = {
+    "DA": "Capital social ou individuel",
+    "DB": "Primes d'émission, de fusion, d'apport",
+    "DC": "Écarts de réévaluation",
+    "DD": "Réserve légale",
+    "DE": "Réserves statutaires ou contractuelles",
+    "DF": "Réserves réglementées",
+    "DG": "Autres réserves",
+    "DH": "Report à nouveau",
+    "DI": "Résultat de l'exercice",
+    "DJ": "Subventions d'investissement",
+    "DK": "Provisions réglementées",
+    "DL": "TOTAL (I) Capitaux propres",
+    "DM": "Produit des émissions de titres participatifs",
+    "DN": "Avances conditionnées",
+    "DO": "TOTAL (II) Autres fonds propres",
+    "DP": "Provisions pour risques",
+    "DQ": "Provisions pour charges",
+    "DR": "TOTAL (III) Provisions pour risques et charges",
+    "DS": "Emprunts obligataires convertibles",
+    "DT": "Autres emprunts obligataires",
+    "DU": "Emprunts et dettes auprès des établissements de crédit",
+    "DV": "Emprunts et dettes financières divers",
+    "DW": "Avances et acomptes reçus sur commandes en cours",
+    "DX": "Dettes fournisseurs et comptes rattachés",
+    "DY": "Dettes fiscales et sociales",
+    "DZ": "Dettes sur immobilisations et comptes rattachés",
+    "EA": "Autres dettes",
+    "EB": "Produits constatés d'avance",
+    "EC": "TOTAL (IV) Dettes",
+    "ED": "Écarts de conversion passif",
+    "EE": "TOTAL GÉNÉRAL PASSIF",
+}
+
+# 2052 - Compte de résultat
+COMPTE_RESULTAT = {
+    "FA": "Ventes de marchandises - France",
+    "FB": "Ventes de marchandises - Export",
+    "FC": "Ventes de marchandises - Total",
+    "FD": "Production vendue biens - France",
+    "FE": "Production vendue biens - Export",
+    "FF": "Production vendue biens - Total",
+    "FG": "Production vendue services - France",
+    "FH": "Production vendue services - Export",
+    "FI": "Production vendue services - Total",
+    "FJ": "Chiffre d'affaires net - France",
+    "FK": "Chiffre d'affaires net - Export",
+    "FL": "Chiffre d'affaires net - Total",
+    "FM": "Production stockée",
+    "FN": "Production immobilisée",
+    "FO": "Subventions d'exploitation",
+    "FP": "Reprises sur amortissements et provisions, transferts de charges",
+    "FQ": "Autres produits",
+    "FR": "TOTAL DES PRODUITS D'EXPLOITATION (I)",
+    "FS": "Achats de marchandises",
+    "FT": "Variation de stocks (marchandises)",
+    "FU": "Achats de matières premières et autres approvisionnements",
+    "FV": "Variation de stocks (matières premières et approvisionnements)",
+    "FW": "Autres achats et charges externes",
+    "FX": "Impôts, taxes et versements assimilés",
+    "FY": "Salaires et traitements",
+    "FZ": "Charges sociales",
+    "GA": "Dotations aux amortissements sur immobilisations",
+    "GB": "Dotations aux provisions sur immobilisations",
+    "GC": "Dotations aux provisions sur actif circulant",
+    "GD": "Dotations aux provisions pour risques et charges",
+    "GE": "Autres charges",
+    "GF": "TOTAL DES CHARGES D'EXPLOITATION (II)",
+    "GG": "RÉSULTAT D'EXPLOITATION",
+    "GH": "Bénéfice attribué ou perte transférée",
+    "GI": "Perte supportée ou bénéfice transféré",
+    "GJ": "Produits financiers de participations",
+    "GK": "Produits des autres valeurs mobilières et créances de l'actif immobilisé",
+    "GL": "Autres intérêts et produits assimilés",
+    "GM": "Reprises sur provisions et transferts de charges (financiers)",
+    "GN": "Différences positives de change",
+    "GO": "Produits nets sur cessions de valeurs mobilières de placement",
+    "GP": "TOTAL DES PRODUITS FINANCIERS (V)",
+    "GQ": "Dotations financières aux amortissements et provisions",
+    "GR": "Intérêts et charges assimilées",
+    "GS": "Différences négatives de change",
+    "GT": "Charges nettes sur cessions de valeurs mobilières de placement",
+    "GU": "TOTAL DES CHARGES FINANCIÈRES (VI)",
+    "GV": "RÉSULTAT FINANCIER",
+    "GW": "RÉSULTAT COURANT AVANT IMPÔTS",
+}
+
+# 2053 - Compte de résultat (suite)
+COMPTE_RESULTAT_SUITE = {
+    "HA": "Produits exceptionnels sur opérations de gestion",
+    "HB": "Produits exceptionnels sur opérations en capital",
+    "HC": "Reprises sur provisions et transferts de charges (exceptionnels)",
+    "HD": "Total des produits exceptionnels (VII)",
+    "HE": "Charges exceptionnelles sur opérations de gestion",
+    "HF": "Charges exceptionnelles sur opérations en capital",
+    "HG": "Dotations exceptionnelles aux amortissements et provisions",
+    "HH": "Total des charges exceptionnelles (VIII)",
+    "HI": "RÉSULTAT EXCEPTIONNEL",
+    "HJ": "Participation des salariés aux résultats de l'entreprise",
+    "HK": "Impôts sur les bénéfices",
+    "HL": "TOTAL DES PRODUITS",
+    "HM": "TOTAL DES CHARGES",
+    "HN": "BÉNÉFICE OU PERTE",
+}
+
+WORD_RE = re.compile(r'<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">(.*?)</word>')
+NUMBER_RE = re.compile(r"^[(-]?\d+\)?$")
+ROW_TOLERANCE = 4  # max vertical gap (pt) between a code and its values
+THOUSANDS_GAP = 4  # max horizontal gap (pt) between digit groups of the same number
+
+
+def read_pages(pdf_path):
+    """Return each page as a list of words (x_min, y_center, x_max, text)."""
+    xhtml = subprocess.run(["pdftotext", "-bbox", pdf_path, "-"], capture_output=True, text=True, check=True).stdout
+    return [
+        [(float(x0), (float(y0) + float(y1)) / 2, float(x1), html.unescape(t)) for x0, y0, x1, y1, t in WORD_RE.findall(page)]
+        for page in xhtml.split("<page ")[1:]
+    ]
+
+
+def find_form_page(pages, form):
+    for words in pages:
+        if re.search(rf"DGFiP\s+N°\s*{form}\b", " ".join(w[3] for w in words)):
+            return words
+    raise ValueError(f"Form {form} not found")
+
+
+def numbers_after(words, code, codes):
+    """Numbers on the same row as `code`, right of it and before the next code: [(x_max, value)]."""
+    # Rightmost occurrence: a code can also appear as a word in a label (e.g. "DE").
+    code_word = max((w for w in words if w[3] == code), key=lambda w: w[0])
+    row = sorted((w for w in words if abs(w[1] - code_word[1]) < ROW_TOLERANCE and w[0] > code_word[2]), key=lambda w: w[0])
+    numbers = []
+    for x0, _, x1, text in row:
+        if text in codes:
+            break
+        if not NUMBER_RE.match(text):
+            continue
+        digits = text.strip("()-")
+        if numbers and len(digits) == 3 and x0 - numbers[-1]["x_max"] < THOUSANDS_GAP:
+            numbers[-1]["digits"] += digits
+            numbers[-1]["x_max"] = x1
+            numbers[-1]["negative"] |= text.endswith(")")
+        else:
+            numbers.append({"digits": digits, "x_max": x1, "negative": text[0] in "(-"})
+    return [(n["x_max"], -int(n["digits"]) if n["negative"] else int(n["digits"])) for n in numbers]
+
+
+def first_value(words, code, codes):
+    if not any(w[3] == code for w in words):
+        return 0
+    numbers = numbers_after(words, code, codes)
+    return numbers[0][1] if numbers else 0
+
+
+def extract_actif(words):
+    codes = set(ACTIF) | {amort for amort, _ in ACTIF.values() if amort}
+    # Right-aligned net values end after the centered "Net" header, amortissements values before it.
+    net_header_end = next(w for w in words if w[3] == "Net")[2]
+    actif = {}
+    for brut_code, (amort_code, label) in ACTIF.items():
+        brut = first_value(words, brut_code, codes)
+        if amort_code is None:
+            actif[brut_code] = {"label": label, "brut": brut, "amort": 0, "net": brut}
+            continue
+        numbers = numbers_after(words, amort_code, codes) if any(w[3] == amort_code for w in words) else []
+        amort = next((v for x_max, v in numbers if x_max <= net_header_end), 0)
+        net = next((v for x_max, v in numbers if x_max > net_header_end), 0)
+        actif[brut_code] = {"label": label, "brut": brut, "amort": amort, "net": net}
+    return actif
+
+
+def extract_simple(words, codes):
+    return {code: {"label": label, "valeur": first_value(words, code, codes)} for code, label in codes.items()}
+
+
+def words_right_of(words, anchor):
+    anchor_word = next(w for w in words if w[3] == anchor)
+    return [w[3] for w in sorted(words, key=lambda w: w[0]) if abs(w[1] - anchor_word[1]) < ROW_TOLERANCE and w[0] > anchor_word[2]]
+
+
+def extract_metadata(words):
+    name = []
+    for word in words_right_of(words, "l'entreprise"):
+        if word in ("Durée", "Néant"):
+            break
+        if word != ":":
+            name.append(word)
+    siret = "".join(w for w in words_right_of(words, next(w[3] for w in words if w[3].startswith("SIRET"))) if w.isdigit())
+    date = re.search(r"clos le,?\s*(\d{2}/\d{2}/\d{4}|\d{4}-\d{2}-\d{2})", " ".join(w[3] for w in words))
+    closing = date.group(1) if date else None
+    if closing and "/" in closing:
+        day, month, year = closing.split("/")
+        closing = f"{year}-{month}-{day}"
+    return {"entreprise": " ".join(name), "siret": siret[:14], "date_cloture": closing}
+
+
+def extract_bilan(pdf_path):
+    pages = read_pages(pdf_path)
+    actif_page = find_form_page(pages, 2050)
+    return {
+        "fichier": pdf_path,
+        **extract_metadata(actif_page),
+        "actif": extract_actif(actif_page),
+        "passif": extract_simple(find_form_page(pages, 2051), PASSIF),
+        "compte_resultat": {
+            **extract_simple(find_form_page(pages, 2052), COMPTE_RESULTAT),
+            **extract_simple(find_form_page(pages, 2053), COMPTE_RESULTAT_SUITE),
+        },
+    }
+
+
+if __name__ == "__main__":
+    pdf_path = sys.argv[1]
+    location = sys.argv[2] if len(sys.argv) > 2 else "."
+    output_path = os.path.join(location, os.path.splitext(os.path.basename(pdf_path))[0] + ".json")
+    with open(output_path, "w", encoding="utf-8") as f:
+        json.dump(extract_bilan(pdf_path), f, ensure_ascii=False, indent=2)
+    print(output_path)
