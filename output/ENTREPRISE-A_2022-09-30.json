@@ -353,6 +353,10 @@
     "EE": {
       "label": "TOTAL GÉNÉRAL PASSIF",
       "valeur": 862712
+    },
+    "EH": {
+      "label": "dont concours bancaires courants (renvoi 5)",
+      "valeur": 0
     }
   },
   "compte_resultat": {
@@ -607,6 +611,32 @@
     "HN": {
       "label": "BÉNÉFICE OU PERTE",
       "valeur": 94660
+    },
+    "A1": {
+      "label": "dont transferts de charges (renvoi 9)",
+      "valeur": 0
+    }
+  },
+  "annexes": {
+    "ØJ": {
+      "label": "Acquisitions, créations, apports et virements - Total général",
+      "valeur": 31064
+    },
+    "VU": {
+      "label": "Créances à 1 an au plus - Total",
+      "valeur": 499559
+    },
+    "VZ": {
+      "label": "Dettes à 1 an au plus - Total",
+      "valeur": 532432
+    },
+    "ZE": {
+      "label": "Dividendes",
+      "valeur": 0
+    },
+    "YP": {
+      "label": "Effectif moyen du personnel",
+      "valeur": 8
     }
   }
 }

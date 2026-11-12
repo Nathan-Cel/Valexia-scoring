@@ -52,7 +52,7 @@ FIELDS: dict[str, Field] = {
     "EBE_N1": Field("EBE N-1", "Calculé sur la liasse N-1 ou SIG de la plaquette"),
     "CB": Field("Loyers de crédit-bail (mobilier + immobilier)", "2053 renvois HP + HQ"),
     "DIV": Field("Dividendes distribués", "2058-C ZE"),
-    "EFF": Field("Effectif moyen", "YP"),
+    "EFF": Field("Effectif moyen", "2059-E YP"),
     # --- Bilan (2050 / 2051) ---
     "IMMO_BRUT": Field("Immobilisations brutes", "2050 BJ"),
     "AMORT": Field("Amortissements et dépréciations des immobilisations", "2050 BK"),
@@ -85,10 +85,10 @@ FIELDS: dict[str, Field] = {
     "PCA": Field("Produits constatés d'avance", "2051 EB"),
     "TOTAL_DETTES": Field("Total des dettes", "2051 EC"),
     "TOTAL_PASSIF": Field("Total passif", "2051 EE"),
-    # --- Annexes (2054 / 2057) ---
+    # --- Annexes (2054 / 2057 / 2059-E) ---
     "ACTIF_1AN": Field("Créances à moins d'un an", "2057 VU"),
     "DETTES_1AN": Field("Dettes à moins d'un an", "2057 VZ"),
-    "CAPEX": Field("Acquisitions d'immobilisations de l'exercice", "2054 ØG"),
+    "CAPEX": Field("Acquisitions d'immobilisations de l'exercice", "2054 ØJ"),
 }
 
 # Paramètres d'analyse (hypothèses, pas des données comptables)

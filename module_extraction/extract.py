@@ -1,6 +1,6 @@
-"""Extract the balance sheet and income statement of a French "bilan comptable" PDF.
+"""Extract the balance sheet, income statement and a few annex lines of a French "bilan comptable" PDF.
 
-Relies on the DGFiP tax forms (liasse fiscale 2050 to 2053) included in the PDF:
+Relies on the DGFiP tax forms (liasse fiscale 2050 to 2059) included in the PDF:
 every line of these forms has a fixed code (e.g. FL = chiffre d'affaires net),
 so the output is the same whatever accounting software produced the document.
 
@@ -92,6 +92,7 @@ PASSIF = {
     "EC": "TOTAL (IV) Dettes",
     "ED": "Écarts de conversion passif",
     "EE": "TOTAL GÉNÉRAL PASSIF",
+    "EH": "dont concours bancaires courants (renvoi 5)",
 }
 
 # 2052 - Compte de résultat
@@ -163,6 +164,15 @@ COMPTE_RESULTAT_SUITE = {
     "HL": "TOTAL DES PRODUITS",
     "HM": "TOTAL DES CHARGES",
     "HN": "BÉNÉFICE OU PERTE",
+    "A1": "dont transferts de charges (renvoi 9)",
+}
+
+# Annex forms: form -> {code: label}
+ANNEXES = {
+    "2054": {"ØJ": "Acquisitions, créations, apports et virements - Total général"},
+    "2057": {"VU": "Créances à 1 an au plus - Total", "VZ": "Dettes à 1 an au plus - Total"},
+    "2058-C": {"ZE": "Dividendes"},
+    "2059-E": {"YP": "Effectif moyen du personnel"},
 }
 
 WORD_RE = re.compile(r'<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">(.*?)</word>')
@@ -182,8 +192,9 @@ def read_pages(pdf_path):
 
 
 def find_form_page(pages, form):
+    pattern = str(form).replace("-", r"\s*-\s*")  # some software writes "2058 - C"
     for words in pages:
-        if re.search(rf"DGFiP\s+N°\s*{form}\b", " ".join(w[3] for w in words)):
+        if re.search(rf"DGFiP\s+N°\s*{pattern}\b", " ".join(w[3] for w in words)):
             return words
     raise ValueError(f"Form {form} not found")
 
@@ -277,6 +288,11 @@ def extract_bilan(pdf_path):
         "compte_resultat": {
             **extract_simple(find_form_page(pages, 2052), COMPTE_RESULTAT),
             **extract_simple(find_form_page(pages, 2053), COMPTE_RESULTAT_SUITE),
+        },
+        "annexes": {
+            code: value
+            for form, codes in ANNEXES.items()
+            for code, value in extract_simple(find_form_page(pages, form), codes).items()
         },
     }
 
