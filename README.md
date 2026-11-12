@@ -11,7 +11,7 @@ il extrait la liasse fiscale, calcule 66 ratios financiers et, à terme, produit
 | `module_ratios/` | Les 66 ratios du catalogue VALEXIA, une fonction par ratio, avec la traçabilité de chaque donnée. |
 | `pipeline.ipynb` | Pipeline étape par étape : extraction, puis calcul des ratios dans un DataFrame. |
 | `testing_doc/` | PDF de test (ENTREPRISE-A, exercices 2022 et 2023). |
-| `output/` | JSON extraits et CSV de ratios générés par la pipeline. |
+| `output/` | CSV de ratios générés par la pipeline. |
 | `choses_manquantes_bdd.md` | Données encore absentes et ratios qu'elles bloquent. |
 
 ## Installation
@@ -33,14 +33,14 @@ Dans VS Code, ouvrir `pipeline.ipynb` et choisir le noyau **Python (valexia)**.
 
 Exécuter toutes les cellules de `pipeline.ipynb`. Pour chaque PDF de `testing_doc/`, elle produit :
 
-- `output/<entreprise>_<date_cloture>.json` : la liasse extraite ;
+- `bilans` (variable) : la liasse extraite de chaque PDF, un dict par exercice ;
 - `output/ratios_<entreprise>_<exercice>.csv` : les 66 ratios avec leur valeur, leur statut et leur formule.
 
 ### Extraction seule
 
 ```bash
 python3 module_extraction/extract.py testing_doc            # tout un dossier
-python3 module_extraction/extract.py <fichier.pdf> [dossier]  # un seul PDF, sortie dans output/ par défaut
+python3 module_extraction/extract.py <fichier.pdf>            # un seul PDF (JSON affiché, aucun fichier écrit)
 ```
 
 ### Depuis Python

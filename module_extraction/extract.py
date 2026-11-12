@@ -4,9 +4,10 @@ Relies on the DGFiP tax forms (liasse fiscale 2050 to 2059) included in the PDF:
 every line of these forms has a fixed code (e.g. FL = chiffre d'affaires net),
 so the output is the same whatever accounting software produced the document.
 
-Usage: python extract.py <file.pdf | folder> [<location>]
-Saves one <entreprise>_<date_cloture>.json per PDF in <location> (default: the repository's output/ folder),
-so several years of the same company never overwrite each other.
+The extraction returns Python dicts (no file is written): extract_bilan for one PDF, extract_folder for a folder.
+
+Usage: python extract.py <file.pdf | folder>
+Prints the extracted data as JSON on stdout.
 """
 
 import html
@@ -177,7 +178,6 @@ ANNEXES = {
 
 WORD_RE = re.compile(r'<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">(.*?)</word>')
 NUMBER_RE = re.compile(r"^[(-]?\d+\)?$")
-OUTPUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "output")
 ROW_TOLERANCE = 4  # max vertical gap (pt) between a code and its values
 THOUSANDS_GAP = 4  # max horizontal gap (pt) between digit groups of the same number
 
@@ -303,18 +303,7 @@ def extract_folder(folder):
     return sorted((extract_bilan(pdf) for pdf in pdfs), key=lambda b: (b["siret"], b["date_cloture"] or ""))
 
 
-def save_bilan(bilan, location=OUTPUT_DIR):
-    """Write `bilan` to <location>/<entreprise>_<date_cloture>.json and return the file path."""
-    os.makedirs(location, exist_ok=True)
-    name = re.sub(r"[^\w-]+", "_", bilan["entreprise"] or bilan["siret"]) + f"_{bilan['date_cloture']}.json"
-    output_path = os.path.join(location, name)
-    with open(output_path, "w", encoding="utf-8") as f:
-        json.dump(bilan, f, ensure_ascii=False, indent=2)
-    return os.path.normpath(output_path)
-
-
 if __name__ == "__main__":
     source = sys.argv[1]
-    location = sys.argv[2] if len(sys.argv) > 2 else OUTPUT_DIR
-    for bilan in extract_folder(source) if os.path.isdir(source) else [extract_bilan(source)]:
-        print(save_bilan(bilan, location))
+    bilans = extract_folder(source) if os.path.isdir(source) else [extract_bilan(source)]
+    json.dump(bilans, sys.stdout, ensure_ascii=False, indent=2)
