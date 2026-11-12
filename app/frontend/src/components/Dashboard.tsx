@@ -7,6 +7,7 @@ import { api, ApiError, type Company, type Exercise, type Family, type Glossary,
 import { dateFr, euros, eurosCompact, formatDelta, formatRatio, siretFr } from '../format'
 import { EvolutionChart, SigChart, StructureChart } from './Charts'
 import { GlossaryProvider, Term, TermInfo } from './Glossary'
+import { OverridesCard } from './Missing'
 import { RatioList, RatioSheet, sortRatios, trendOf, TrendText } from './Ratios'
 import { DropZone } from './Upload'
 import { Banner, Button, ButtonGroup, FilterChip, Icon, IconButton, RATING, RatingChip, Tabs } from './ui'
@@ -32,6 +33,8 @@ const KPIS = [
   { key: 'CP', label: 'Capitaux propres' },
 ] as const
 
+const PARAM_KEYS = { PRIX: 1, WACC: 1, FCF_PREV: 1 }
+
 const FAMILY_ICON: Record<string, string> = {
   R01: 'trending_up', R02: 'pie_chart', R03: 'savings', R04: 'balance', R05: 'shield',
   R06: 'water_drop', R07: 'autorenew', R08: 'payments', R09: 'sell', R10: 'account_balance_wallet',
@@ -53,7 +56,9 @@ export function Dashboard({ company, glossary, busy, onFiles, onChanged, onDelet
 
   const goTab = (t: Tab) => { setTab(t); setFamily(null) }
   const openFamily = (id: string) => { setFamily(id); top.current?.scrollIntoView({ block: 'start' }) }
-  const fill = useCallback((key: string | null) => {
+  const fill = useCallback((key: string | null, ratioId?: string) => {
+    // une donnée de la liasse se saisit dans le détail du ratio, à côté de son emplacement probable dans le PDF
+    if (key && ratioId && !(key in PARAM_KEYS)) { setOpenRatio(ratioId); return }
     setOpenRatio(null)
     setFocusParam((key as ParamKey) ?? 'PRIX')
     setTab('hypotheses')
@@ -144,10 +149,15 @@ export function Dashboard({ company, glossary, busy, onFiles, onChanged, onDelet
                 )}
                 {tab === 'ratios' && <AllRatios company={company} exercise={exercise} families={families} onOpen={setOpenRatio} onFill={fill} />}
                 {tab === 'liasse' && <LiasseTab exercise={exercise} onDelete={() => onDeleteExercise(exercise)} />}
-                {tab === 'hypotheses' && <ParamsTab company={company} focus={focusParam} onChanged={onChanged} notify={notify} />}
+                {tab === 'hypotheses' && (
+                  <>
+                    <ParamsTab company={company} focus={focusParam} onChanged={onChanged} notify={notify} />
+                    <OverridesCard exercise={exercise} onChanged={onChanged} notify={notify} />
+                  </>
+                )}
 
                 {meta && <RatioSheet meta={meta} exercise={exercise} company={company} onClose={() => setOpenRatio(null)}
-                  onFill={() => fill(exercise.ratios[meta.id].missing_key)} />}
+                  onFill={() => fill(exercise.ratios[meta.id].missing_key)} onChanged={onChanged} notify={notify} />}
               </>
             )}
           </>
@@ -159,10 +169,10 @@ export function Dashboard({ company, glossary, busy, onFiles, onChanged, onDelet
 
 // ---------------------------------------------------------------- niveau 1 : synthèse
 function Synthese({ company, exercise, families, onFamily, onFill }: {
-  company: Company; exercise: Exercise; families: Family[]; onFamily: (id: string) => void; onFill: (key: string | null) => void
+  company: Company; exercise: Exercise; families: Family[]; onFamily: (id: string) => void; onFill: (key: string | null, ratioId?: string) => void
 }) {
   const previous = company.exercises.find((e) => e.id === exercise.n1_id)
-  const fillable = company.catalog.filter((m) => exercise.ratios[m.id].saisissable).length
+  const fillable = company.catalog.filter((m) => exercise.ratios[m.id].saisie === 'parametre').length
 
   return (
     <div className="synthese">
@@ -205,7 +215,7 @@ function Synthese({ company, exercise, families, onFamily, onFill }: {
 }
 
 function FamilyTile({ family, company, exercise, onOpen, onFill }: {
-  family: Family; company: Company; exercise: Exercise; onOpen: () => void; onFill: (key: string | null) => void
+  family: Family; company: Company; exercise: Exercise; onOpen: () => void; onFill: (key: string | null, ratioId?: string) => void
 }) {
   const meta = company.catalog.find((m) => m.id === family.headline)!
   const r = exercise.ratios[meta.id]
@@ -239,7 +249,7 @@ function FamilyTile({ family, company, exercise, onOpen, onFill }: {
         ) : (
           <span className="family-missing">
             {r.status === 'missing' ? `Il manque : ${r.missing_label}` : 'Non significatif'}
-            {r.saisissable && <Button variant="tonal" icon="edit" onClick={(e) => { e.stopPropagation(); onFill(r.missing_key) }}>Saisir</Button>}
+            {r.saisissable && <Button variant="tonal" icon="edit" onClick={(e) => { e.stopPropagation(); onFill(r.missing_key, meta.id) }}>Saisir</Button>}
           </span>
         )}
       </div>
@@ -262,7 +272,7 @@ const FAMILY_CHART: Record<string, { title: string; render: (c: Company, e: Exer
 }
 
 function FamilyView({ family, company, exercise, onBack, onOpen, onFill }: {
-  family: Family; company: Company; exercise: Exercise; onBack: () => void; onOpen: (id: string) => void; onFill: (key: string | null) => void
+  family: Family; company: Company; exercise: Exercise; onBack: () => void; onOpen: (id: string) => void; onFill: (key: string | null, ratioId?: string) => void
 }) {
   const [all, setAll] = useState(false)
   const members = useMemo(() => sortRatios(company.catalog.filter((m) => m.famille === family.id), exercise), [company.catalog, family.id, exercise])
@@ -306,7 +316,7 @@ function FamilyView({ family, company, exercise, onBack, onOpen, onFill }: {
 
 // ---------------------------------------------------------------- tous les ratios
 function AllRatios({ company, exercise, families, onOpen, onFill }: {
-  company: Company; exercise: Exercise; families: Family[]; onOpen: (id: string) => void; onFill: (key: string | null) => void
+  company: Company; exercise: Exercise; families: Family[]; onOpen: (id: string) => void; onFill: (key: string | null, ratioId?: string) => void
 }) {
   const [family, setFamily] = useState('all')
   const [state, setState] = useState<'all' | 'ok' | 'todo'>('all')

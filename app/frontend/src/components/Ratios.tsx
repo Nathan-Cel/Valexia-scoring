@@ -4,6 +4,7 @@ import type { Company, Exercise, RatioMeta } from '../api'
 import { dateFr, familyShort, formatDelta, formatRatio } from '../format'
 import { Sparkline } from './Charts'
 import { FormulaTree, ReadableFormula, Term, useGlossary } from './Glossary'
+import { MissingHelp } from './Missing'
 import { Button, Icon, Modal, RATING, RatingChip } from './ui'
 
 const SENSE_TEXT = { up: 'Plus élevé = mieux', down: 'Plus bas = mieux', neutral: 'À interpréter selon le contexte' }
@@ -81,12 +82,12 @@ export function RatioRow({ meta, exercise, company, onOpen, onFill }: {
 }
 
 export function RatioList({ items, exercise, company, onOpen, onFill }: {
-  items: RatioMeta[]; exercise: Exercise; company: Company; onOpen: (id: string) => void; onFill: (key: string | null) => void
+  items: RatioMeta[]; exercise: Exercise; company: Company; onOpen: (id: string) => void; onFill: (key: string | null, ratioId?: string) => void
 }) {
   return (
     <ul className="list">
       {items.map((m) => <RatioRow key={m.id} meta={m} exercise={exercise} company={company} onOpen={() => onOpen(m.id)}
-        onFill={() => onFill(exercise.ratios[m.id].missing_key)} />)}
+        onFill={() => onFill(exercise.ratios[m.id].missing_key, m.id)} />)}
     </ul>
   )
 }
@@ -112,8 +113,9 @@ function thresholdText(meta: RatioMeta): string | null {
     : `Bon si ≤ ${f(good)} · à surveiller entre ${f(good)} et ${f(bad)} · faible au-dessus de ${f(bad)}`
 }
 
-export function RatioSheet({ meta, exercise, company, onClose, onFill }: {
+export function RatioSheet({ meta, exercise, company, onClose, onFill, onChanged, notify }: {
   meta: RatioMeta; exercise: Exercise; company: Company; onClose: () => void; onFill: () => void
+  onChanged: (company: Company) => void; notify: (message: string, level?: 'error') => void
 }) {
   const { glossary } = useGlossary()
   const r = exercise.ratios[meta.id]
@@ -133,15 +135,16 @@ export function RatioSheet({ meta, exercise, company, onClose, onFill }: {
           </>
         )}
         {r.status === 'missing' && (
-          <>
-            <span className="hero-missing"><Icon name="block" />Non calculé : il manque « {r.missing_label} ».</span>
-            {r.saisissable && <Button variant="filled" icon="edit" onClick={onFill}>Saisir cette donnée</Button>}
-          </>
+          <span className="hero-missing"><Icon name="block" />Non calculé : il manque « {r.missing_label} ».</span>
         )}
         {r.status === 'not_significant' && (
           <span className="hero-missing"><Icon name="block" />{r.message?.replace('non significatif : ', 'Non significatif : ')}.</span>
         )}
       </div>
+
+      {r.status === 'missing' && r.missing_key && (
+        <MissingHelp key={`${exercise.id}-${r.missing_key}`} exercise={exercise} ratio={r} onGoParams={onFill} onChanged={onChanged} notify={notify} />
+      )}
 
       {glossary?.terms[meta.id]?.definition && <p className="sheet-definition">{glossary.terms[meta.id].definition}</p>}
 

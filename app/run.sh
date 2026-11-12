@@ -8,7 +8,7 @@ if [ ! -x "$PY" ]; then
   echo "Environnement Python absent. Créez-le d'abord :  python3 -m venv .venv && .venv/bin/pip install -r requirements.txt" >&2
   exit 1
 fi
-"$PY" -c "import fastapi, uvicorn, multipart" 2>/dev/null || "$PY" -m pip install -q -r requirements.txt
+"$PY" -c "import fastapi, uvicorn, multipart, rapidfuzz" 2>/dev/null || "$PY" -m pip install -q -r requirements.txt
 command -v pdftotext >/dev/null || echo "Attention : pdftotext est introuvable (sudo apt install poppler-utils). Aucun PDF ne pourra être lu." >&2
 
 # Reconstruit l'interface si elle n'a jamais été construite ou si ses sources ont changé.

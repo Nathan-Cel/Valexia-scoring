@@ -162,6 +162,12 @@ def _structure(bilan: dict) -> dict:
 def _exercise_view(ex_row: dict, precedent: dict | None, params: dict) -> dict:
     bilan = ex_row["bilan"]
     data = donnees_depuis_liasse(bilan, precedent["bilan"] if precedent else None)
+    # valeurs saisies à la main par l'utilisateur pour combler un manque, tracées comme telles
+    # (seulement pour une donnée que l'extraction n'a pas fournie)
+    overrides = {k: v for k, v in ex_row.get("overrides", {}).items()
+                 if k in FIELDS and data.get(k, {}).get("value") is None}
+    for key, value in overrides.items():
+        data[key] = {"value": value, "code": None, "document": None, "note": "Saisi à la main"}
     merged = {**DEFAULT_PARAMS, **params}
     ctx = Context({k: Datum.coerce(v) for k, v in data.items()}, merged)
     resultats = calculer_tout(data, params)
@@ -176,7 +182,8 @@ def _exercise_view(ex_row: dict, precedent: dict | None, params: dict) -> dict:
             "message": r.message,
             "missing_key": missing_key,
             "missing_label": _label(missing_key) if missing_key else None,
-            "saisissable": missing_key in USER_PARAMS,
+            "saisissable": missing_key in USER_PARAMS or missing_key in FIELDS,
+            "saisie": "parametre" if missing_key in USER_PARAMS else "donnee" if missing_key in FIELDS else None,
             "rating": apprecier(rid, RATIOS[rid].sense, r.value),
             "inputs": [{"key": k, "label": _label(k), **v} for k, v in r.inputs.items()],
         }
@@ -236,6 +243,7 @@ def _exercise_view(ex_row: dict, precedent: dict | None, params: dict) -> dict:
         "structure": structure,
         "ratios": ratios,
         "values": values,
+        "overrides": overrides,
         "liasse": {k: bilan[k] for k in ("actif", "passif", "compte_resultat", "annexes")},
     }
 

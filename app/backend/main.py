@@ -8,6 +8,7 @@ import csv
 import io
 import logging
 import math
+import subprocess
 import sys
 import uuid
 from contextlib import asynccontextmanager
@@ -22,7 +23,9 @@ from fastapi.responses import FileResponse, JSONResponse, Response  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
-from . import analysis, store  # noqa: E402
+from module_ratios import FIELDS  # noqa: E402
+
+from . import analysis, locate, store  # noqa: E402
 
 log = logging.getLogger("valexia")
 MAX_PDF_BYTES = 30 * 1024 * 1024
@@ -212,6 +215,52 @@ def restore_exercise(exercise_id: int):
         raise HTTPException(409, "Un bilan du même exercice a été importé entre-temps.")
     store.set_exercise_deleted(exercise_id, False)
     return {"ok": True}
+
+
+# ---------------------------------------------------------------- données manquantes
+@app.get("/api/exercises/{exercise_id}/locate")
+def locate_value(exercise_id: int, key: str):
+    """Passages du PDF où la donnée `key` se trouve le plus probablement (distance de Levenshtein)."""
+    row = store.get_exercise(exercise_id)
+    if row is None:
+        raise HTTPException(404, "Cet exercice n'existe plus.")
+    if key not in FIELDS and key not in analysis.USER_PARAMS:
+        raise HTTPException(422, f"Donnée inconnue : {key}")
+    path = store.PDF_DIR / row["pdf_file"]
+    if not path.is_file():
+        raise HTTPException(404, "Le PDF de cet exercice est introuvable sur le disque.")
+    try:
+        return {**locate.localiser(str(path), key), "fichier": row["filename"]}
+    except FileNotFoundError:
+        raise HTTPException(503, "pdftotext est introuvable (sudo apt install poppler-utils).")
+    except subprocess.CalledProcessError:
+        raise HTTPException(422, "Ce PDF ne peut plus être lu (fichier corrompu).")
+
+
+class OverrideIn(BaseModel):
+    key: str
+    value: float | None = None  # None : retirer la valeur saisie
+
+
+@app.patch("/api/exercises/{exercise_id}/overrides")
+def set_override(exercise_id: int, body: OverrideIn):
+    """Enregistre (ou retire) une valeur saisie à la main pour une donnée absente de l'extraction."""
+    row = store.get_exercise(exercise_id)
+    if row is None or store.get_company(row["company_id"]) is None:
+        raise HTTPException(404, "Cet exercice n'existe plus.")
+    if body.key not in FIELDS:
+        raise HTTPException(422, f"Donnée inconnue : {body.key}")
+    overrides = dict(row["overrides"])
+    if body.value is None:
+        overrides.pop(body.key, None)
+    else:
+        if not math.isfinite(body.value) or abs(body.value) > 1e13:
+            raise HTTPException(422, "Valeur numérique invalide.")
+        if body.key == "EFF" and body.value <= 0:
+            raise HTTPException(422, "L'effectif doit être strictement positif.")
+        overrides[body.key] = body.value
+    store.set_overrides(exercise_id, overrides)
+    return _view(row["company_id"])
 
 
 # ---------------------------------------------------------------- fichiers

@@ -57,6 +57,9 @@ def init() -> None:
     PDF_DIR.mkdir(parents=True, exist_ok=True)
     with db() as conn:
         conn.executescript(SCHEMA)
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(exercises)")}
+        if "overrides" not in columns:  # bases créées avant la saisie manuelle
+            conn.execute("ALTER TABLE exercises ADD COLUMN overrides TEXT NOT NULL DEFAULT '{}'")
     purge_deleted()
 
 
@@ -134,7 +137,8 @@ def set_company_deleted(company_id: int, deleted: bool) -> bool:
 
 # ---------------------------------------------------------------- exercices
 def _exercise(row: sqlite3.Row) -> dict:
-    return {**dict(row), "bilan": json.loads(row["bilan"]), "notes": json.loads(row["notes"])}
+    return {**dict(row), "bilan": json.loads(row["bilan"]), "notes": json.loads(row["notes"]),
+            "overrides": json.loads(row["overrides"])}
 
 
 def list_exercises(company_id: int) -> list[dict]:
@@ -170,6 +174,12 @@ def add_exercise(company_id: int, bilan: dict, filename: str, pdf_file: str, not
             (company_id, bilan["date_cloture"], filename, pdf_file, json.dumps(bilan, ensure_ascii=False),
              json.dumps(notes, ensure_ascii=False), now()),
         ).lastrowid
+
+
+def set_overrides(exercise_id: int, overrides: dict) -> None:
+    """Valeurs saisies à la main pour un exercice : {donnée: valeur}."""
+    with db() as conn:
+        conn.execute("UPDATE exercises SET overrides = ? WHERE id = ?", (json.dumps(overrides), exercise_id))
 
 
 def remove_exercise(exercise_id: int) -> None:

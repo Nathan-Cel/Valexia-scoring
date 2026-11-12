@@ -76,6 +76,7 @@ export interface RatioValue {
   missing_key: string | null
   missing_label: string | null
   saisissable: boolean
+  saisie: 'parametre' | 'donnee' | null
   rating: Rating | null
   inputs: RatioInput[]
 }
@@ -113,6 +114,7 @@ export interface Exercise {
   structure: { actif: Segment[]; passif: Segment[]; total_actif: number; total_passif: number }
   ratios: Record<string, RatioValue>
   values: Record<string, ValueSource>
+  overrides: Record<string, number>
   liasse: Record<'actif' | 'passif' | 'compte_resultat' | 'annexes', Record<string, LiasseLine>>
 }
 
@@ -143,6 +145,25 @@ export interface UploadResult {
   created?: boolean
   replaced?: boolean
   notes?: Note[]
+}
+
+export interface LocateCandidate {
+  page: number
+  position: 'haut' | 'milieu' | 'bas'
+  texte: string
+  score: number
+  intitule: string
+  montants: number[]
+}
+
+export interface LocateResult {
+  key: string
+  n1: boolean
+  recherche: string[]
+  hors_bilan: string | null
+  composition: string[]
+  fichier: string
+  candidats: LocateCandidate[]
 }
 
 export class ApiError extends Error {
@@ -203,7 +224,11 @@ export const api = {
     if (replace) form.append('replace', 'true')
     return request<{ results: UploadResult[] }>('/api/upload', { method: 'POST', body: form })
   },
-  pdfUrl: (exerciseId: number) => `/api/exercises/${exerciseId}/pdf`,
+  locate: (exerciseId: number, key: string) =>
+    request<LocateResult>(`/api/exercises/${exerciseId}/locate?key=${encodeURIComponent(key)}`),
+  setOverride: (exerciseId: number, key: string, value: number | null) =>
+    request<Company>(`/api/exercises/${exerciseId}/overrides`, json('PATCH', { key, value })),
+  pdfUrl: (exerciseId: number, page?: number) => `/api/exercises/${exerciseId}/pdf` + (page ? `#page=${page}` : ''),
   csvUrl: (companyId: number, exerciseId?: number) =>
     `/api/companies/${companyId}/export.csv` + (exerciseId ? `?exercise_id=${exerciseId}` : ''),
 }
