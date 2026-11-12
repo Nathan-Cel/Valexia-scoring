@@ -177,7 +177,7 @@ ANNEXES = {
 }
 
 WORD_RE = re.compile(r'<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">(.*?)</word>')
-NUMBER_RE = re.compile(r"^[(-]?\d+\)?$")
+NUMBER_RE = re.compile(r"^[(-]?\d+(,\d+)?\)?$")
 ROW_TOLERANCE = 4  # max vertical gap (pt) between a code and its values
 THOUSANDS_GAP = 4  # max horizontal gap (pt) between digit groups of the same number
 
@@ -212,19 +212,31 @@ def numbers_after(words, code, codes):
     code_word = max((w for w in words if w[3] == code), key=lambda w: w[0])
     row = sorted((w for w in words if abs(w[1] - code_word[1]) < ROW_TOLERANCE and w[0] > code_word[2]), key=lambda w: w[0])
     numbers = []
+    minus_end = None  # x_max of a minus sign printed as its own word
     for x0, _, x1, text in row:
         if text in codes:
             break
+        if text == "-":
+            minus_end = x1
+            continue
         if not NUMBER_RE.match(text):
             continue
         digits = text.strip("()-")
-        if numbers and len(digits) == 3 and x0 - numbers[-1]["x_max"] < THOUSANDS_GAP:
-            numbers[-1]["digits"] += digits
-            numbers[-1]["x_max"] = x1
-            numbers[-1]["negative"] |= text.endswith(")")
+        last = numbers[-1] if numbers else None
+        # "1 234,56" is split into "1" and "234,56": only a group of 3 integer digits continues a number.
+        if last and len(digits.split(",")[0]) == 3 and "," not in last["digits"] and x0 - last["x_max"] < THOUSANDS_GAP:
+            last["digits"] += digits
+            last["x_max"] = x1
+            last["negative"] |= text.endswith(")")
         else:
-            numbers.append({"digits": digits, "x_max": x1, "negative": text[0] in "(-"})
-    return [(n["x_max"], -int(n["digits"]) if n["negative"] else int(n["digits"])) for n in numbers]
+            glued_minus = minus_end is not None and x0 - minus_end < THOUSANDS_GAP
+            numbers.append({"digits": digits, "x_max": x1, "negative": text[0] in "(-" or glued_minus})
+    return [(n["x_max"], -parse_number(n["digits"]) if n["negative"] else parse_number(n["digits"])) for n in numbers]
+
+
+def parse_number(digits):
+    """"1234" -> 1234, "4,00" -> 4.0 (French decimal comma)."""
+    return float(digits.replace(",", ".")) if "," in digits else int(digits)
 
 
 def first_value(words, code, codes):
