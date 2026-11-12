@@ -97,10 +97,15 @@ MAPPING_N1: dict[str, str] = {
 }
 
 
+def _somme(values: list[float | None]) -> float | None:
+    """Somme des valeurs, ou None si l'une d'elles est absente de la liasse."""
+    return None if None in values else sum(values)
+
+
 def _donnees_exercice(bilan: Mapping[str, Any]) -> dict[str, dict]:
     return {
         key: {
-            "value": sum(bilan[section][code][column] for code in codes),
+            "value": _somme([bilan[section][code][column] for code in codes]),
             "code": " + ".join(codes),
             "document": bilan.get("fichier"),
         }

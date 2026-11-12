@@ -221,8 +221,9 @@ def numbers_after(words, code, codes):
 
 
 def first_value(words, code, codes):
+    """Value of `code`'s row: 0 if the cell is blank, None if the code isn't on the page."""
     if not any(w[3] == code for w in words):
-        return 0
+        return None
     numbers = numbers_after(words, code, codes)
     return numbers[0][1] if numbers else 0
 
@@ -237,7 +238,10 @@ def extract_actif(words):
         if amort_code is None:
             actif[brut_code] = {"label": label, "brut": brut, "amort": 0, "net": brut}
             continue
-        numbers = numbers_after(words, amort_code, codes) if any(w[3] == amort_code for w in words) else []
+        if not any(w[3] == amort_code for w in words):
+            actif[brut_code] = {"label": label, "brut": brut, "amort": None, "net": None}
+            continue
+        numbers = numbers_after(words, amort_code, codes)
         amort = next((v for x_max, v in numbers if x_max <= net_header_end), 0)
         net = next((v for x_max, v in numbers if x_max > net_header_end), 0)
         actif[brut_code] = {"label": label, "brut": brut, "amort": amort, "net": net}
