@@ -85,6 +85,61 @@ MAPPING: dict[str, tuple[str, str, tuple[str, ...]]] = {
 }
 
 
+# Régime simplifié (2033-A / B / C / E) : seules les correspondances exactes avec le réel normal.
+# Les données sans équivalent (ex. 156 regroupe tous les emprunts) sont absentes : leurs ratios sortent en "missing".
+MAPPING_SIMPLIFIE: dict[str, tuple[str, str, tuple[str, ...]]] = {
+    # --- Compte de résultat (2033-B) ---
+    "CA": ("compte_resultat", "valeur", ("210", "214", "218")),
+    "VM": ("compte_resultat", "valeur", ("210",)),
+    "ACH_M": ("compte_resultat", "valeur", ("234",)),
+    "VAR_M": ("compte_resultat", "valeur", ("236",)),
+    "PROD_STK": ("compte_resultat", "valeur", ("222",)),
+    "PROD_IMM": ("compte_resultat", "valeur", ("224",)),
+    "SUBV": ("compte_resultat", "valeur", ("226",)),
+    "ACH_MP": ("compte_resultat", "valeur", ("238",)),
+    "VAR_MP": ("compte_resultat", "valeur", ("240",)),
+    "ACE": ("compte_resultat", "valeur", ("242",)),
+    "IMPOTS": ("compte_resultat", "valeur", ("244",)),
+    "SAL": ("compte_resultat", "valeur", ("250",)),
+    "CHSOC": ("compte_resultat", "valeur", ("252",)),
+    "DOT_AM": ("compte_resultat", "valeur", ("254",)),
+    "DOT_PR": ("compte_resultat", "valeur", ("256",)),
+    "AUTRES_CH": ("compte_resultat", "valeur", ("262",)),
+    "RE": ("compte_resultat", "valeur", ("270",)),
+    "PFIN": ("compte_resultat", "valeur", ("280",)),
+    "CFIN": ("compte_resultat", "valeur", ("294",)),
+    "IS": ("compte_resultat", "valeur", ("306",)),
+    "RN": ("compte_resultat", "valeur", ("310",)),
+    # --- Bilan actif (2033-A) ---
+    "IMMO_BRUT": ("actif", "brut", ("044",)),
+    "AMORT": ("actif", "amort", ("044",)),
+    "IMMO_CORP": ("actif", "brut", ("028",)),
+    "AMORT_CORP": ("actif", "amort", ("028",)),
+    "STOCKS": ("actif", "net", ("050", "060")),
+    "CLIENTS": ("actif", "net", ("068",)),
+    "AUTRES_CR": ("actif", "net", ("072",)),
+    "VMP": ("actif", "net", ("080",)),
+    "DISPO": ("actif", "net", ("084",)),
+    "ACTIF_CIRC": ("actif", "net", ("096",)),
+    "TOTAL_ACTIF": ("actif", "net", ("110",)),
+    # --- Bilan passif (2033-A) ---
+    "CAPITAL": ("passif", "valeur", ("120",)),
+    "CP": ("passif", "valeur", ("142",)),
+    "PROV_RC": ("passif", "valeur", ("154",)),
+    "AVANCES": ("passif", "valeur", ("164",)),
+    "FOURN": ("passif", "valeur", ("166",)),
+    "FISC_SOC": ("passif", "valeur", ("172",)),
+    "PCA": ("passif", "valeur", ("174",)),
+    "TOTAL_DETTES": ("passif", "valeur", ("176",)),
+    "TOTAL_PASSIF": ("passif", "valeur", ("180",)),
+    # --- Annexes (2033-C / 2033-E) ---
+    "CAPEX": ("annexes", "valeur", ("492",)),
+    "EFF": ("annexes", "valeur", ("376",)),
+}
+
+MAPPINGS = {"normal": MAPPING, "simplifie": MAPPING_SIMPLIFIE}
+
+
 # donnée N-1 -> donnée de l'exercice précédent (EBE est un agrégat, recalculé sur la liasse N-1)
 MAPPING_N1: dict[str, str] = {
     "CA_N1": "CA",
@@ -109,7 +164,7 @@ def _donnees_exercice(bilan: Mapping[str, Any]) -> dict[str, dict]:
             "code": " + ".join(codes),
             "document": bilan.get("fichier"),
         }
-        for key, (section, column, codes) in MAPPING.items()
+        for key, (section, column, codes) in MAPPINGS[bilan["regime"]].items()
     }
 
 

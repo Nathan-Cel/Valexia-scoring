@@ -1,8 +1,8 @@
 """Extract the balance sheet, income statement and a few annex lines of a French "bilan comptable" PDF.
 
-Relies on the DGFiP tax forms (liasse fiscale 2050 to 2059) included in the PDF:
-every line of these forms has a fixed code (e.g. FL = chiffre d'affaires net),
-so the output is the same whatever accounting software produced the document.
+Relies on the DGFiP tax forms included in the PDF: liasse 2050 to 2059 (régime réel normal)
+or 2033-A to G (régime simplifié). Every line of these forms has a fixed code
+(e.g. FL or 210 = ventes), so the output is the same whatever accounting software produced the document.
 
 The extraction returns Python dicts (no file is written): extract_bilan for one PDF, extract_folder for a folder.
 
@@ -176,6 +176,126 @@ ANNEXES = {
     "2059-E": {"YP": "Effectif moyen du personnel"},
 }
 
+# 2033-A - Bilan simplifié, actif: brut code -> (amortissements code, label)
+ACTIF_SIMPLIFIE = {
+    "010": ("012", "Fonds commercial"),
+    "014": ("016", "Autres immobilisations incorporelles"),
+    "028": ("030", "Immobilisations corporelles"),
+    "040": ("042", "Immobilisations financières"),
+    "044": ("048", "TOTAL I Actif immobilisé"),
+    "050": ("052", "Matières premières, approvisionnements, en cours de production"),
+    "060": ("062", "Marchandises"),
+    "064": ("066", "Avances et acomptes versés sur commandes"),
+    "068": ("070", "Clients et comptes rattachés"),
+    "072": ("074", "Autres créances"),
+    "080": ("082", "Valeurs mobilières de placement"),
+    "084": ("086", "Disponibilités"),
+    "092": ("094", "Charges constatées d'avance"),
+    "096": ("098", "TOTAL II Actif circulant"),
+    "110": ("112", "TOTAL GÉNÉRAL ACTIF"),
+}
+
+# 2033-A - Bilan simplifié, passif and renvois
+PASSIF_SIMPLIFIE = {
+    "120": "Capital social ou individuel",
+    "124": "Écarts de réévaluation",
+    "126": "Réserve légale",
+    "130": "Réserves réglementées",
+    "131": "dont réserve relative à l'achat d'oeuvres originales d'artistes vivants",
+    "132": "Autres réserves",
+    "134": "Report à nouveau",
+    "136": "Résultat de l'exercice",
+    "137": "Subventions d'investissement",
+    "140": "Provisions réglementées",
+    "142": "TOTAL I Capitaux propres",
+    "154": "TOTAL II Provisions pour risques et charges",
+    "156": "Emprunts et dettes assimilées",
+    "164": "Avances et acomptes reçus sur commandes en cours",
+    "166": "Fournisseurs et comptes rattachés",
+    "169": "dont montant de la TVA",
+    "172": "Dettes fiscales et sociales",
+    "173": "Comptes courants d'associés",
+    "175": "Autres dettes",
+    "174": "Produits constatés d'avance",
+    "176": "TOTAL III Dettes",
+    "180": "TOTAL GÉNÉRAL PASSIF",
+    "193": "dont immobilisations financières à moins d'un an (renvoi 1)",
+    "197": "dont créances à plus d'un an (renvoi 2)",
+    "199": "dont compte courant d'associés débiteurs (renvoi 3)",
+    "195": "dont dettes à plus d'un an (renvoi 4)",
+    "182": "Coût de revient des immobilisations acquises ou créées au cours de l'exercice (renvoi 5)",
+    "184": "Prix de vente hors TVA des immobilisations cédées au cours de l'exercice (renvoi 5)",
+}
+
+# 2033-B - Compte de résultat simplifié (A - Résultat comptable)
+COMPTE_RESULTAT_SIMPLIFIE = {
+    "209": "dont export et livraisons intracommunautaires - Ventes de marchandises",
+    "210": "Ventes de marchandises",
+    "215": "dont export et livraisons intracommunautaires - Production vendue biens",
+    "214": "Production vendue biens",
+    "217": "dont export et livraisons intracommunautaires - Production vendue services",
+    "218": "Production vendue services",
+    "222": "Production stockée",
+    "224": "Production immobilisée",
+    "226": "Subventions d'exploitation reçues",
+    "230": "Autres produits",
+    "232": "TOTAL DES PRODUITS D'EXPLOITATION hors TVA (I)",
+    "234": "Achats de marchandises",
+    "236": "Variation de stocks (marchandises)",
+    "238": "Achats de matières premières et autres approvisionnements",
+    "240": "Variation de stock (matières premières et approvisionnements)",
+    "242": "Autres charges externes",
+    "243": "dont taxe professionnelle, CFE et CVAE",
+    "244": "Impôts, taxes et versements assimilés",
+    "250": "Rémunérations du personnel",
+    "252": "Charges sociales",
+    "254": "Dotations aux amortissements",
+    "255": "dont amortissement du fonds de commerce",
+    "256": "Dotations aux provisions",
+    "259": "dont provisions fiscales pour implantations commerciales à l'étranger",
+    "260": "dont cotisations versées aux organisations syndicales et professionnelles",
+    "262": "Autres charges",
+    "264": "TOTAL DES CHARGES D'EXPLOITATION (II)",
+    "270": "RÉSULTAT D'EXPLOITATION (I - II)",
+    "280": "Produits financiers (III)",
+    "294": "Charges financières (V)",
+    "290": "Produits exceptionnels (IV)",
+    "347": "dont amortissements des souscriptions dans des PME innovantes",
+    "348": "dont amortissements exceptionnels de 25 % des constructions nouvelles",
+    "300": "Charges exceptionnelles (VI)",
+    "306": "Impôt sur les bénéfices (VII)",
+    "310": "BÉNÉFICES OU PERTES",
+}
+
+# Annex forms of the régime simplifié: form -> {code: label}
+ANNEXES_SIMPLIFIE = {
+    "2033-C": {
+        "490": "Immobilisations - Valeur brute au début de l'exercice - Total",
+        "492": "Immobilisations - Augmentations - Total",
+        "494": "Immobilisations - Diminutions - Total",
+        "496": "Immobilisations - Valeur brute à la fin de l'exercice - Total",
+        "570": "Amortissements au début de l'exercice - Total",
+        "572": "Amortissements - Dotations de l'exercice - Total",
+        "574": "Amortissements - Diminutions - Total",
+        "576": "Amortissements à la fin de l'exercice - Total",
+    },
+    "2033-E": {"376": "Effectif moyen du personnel"},
+}
+
+# régime -> (actif form, actif codes, {section: {form: codes}})
+REGIMES = {
+    "normal": ("2050", ACTIF, {
+        "passif": {"2051": PASSIF},
+        "compte_resultat": {"2052": COMPTE_RESULTAT, "2053": COMPTE_RESULTAT_SUITE},
+        "annexes": ANNEXES,
+    }),
+    "simplifie": ("2033-A", ACTIF_SIMPLIFIE, {
+        "passif": {"2033-A": PASSIF_SIMPLIFIE},
+        "compte_resultat": {"2033-B": COMPTE_RESULTAT_SIMPLIFIE},
+        "annexes": ANNEXES_SIMPLIFIE,
+    }),
+}
+
 WORD_RE = re.compile(r'<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">(.*?)</word>')
 NUMBER_RE = re.compile(r"^[(-]?\d+\)?$")
 ROW_TOLERANCE = 4  # max vertical gap (pt) between a code and its values
@@ -199,19 +319,29 @@ def find_form_page(pages, form):
     return None
 
 
+def code_words(words, code):
+    """Words that are `code` itself.
+
+    2033 codes are numbers (e.g. "120"): a digit group right after another number is part of an amount ("4 120").
+    """
+    return [w for w in words if w[3] == code and not (code.isdigit() and any(
+        abs(v[1] - w[1]) < ROW_TOLERANCE and NUMBER_RE.match(v[3]) and 0 <= w[0] - v[2] < THOUSANDS_GAP for v in words))]
+
+
 def numbers_after(words, code, codes):
     """Numbers on the same row as `code`, right of it and before the next code: [(x_max, value)]."""
     # Rightmost occurrence: a code can also appear as a word in a label (e.g. "DE").
-    code_word = max((w for w in words if w[3] == code), key=lambda w: w[0])
+    code_word = max(code_words(words, code), key=lambda w: w[0])
     row = sorted((w for w in words if abs(w[1] - code_word[1]) < ROW_TOLERANCE and w[0] > code_word[2]), key=lambda w: w[0])
     numbers = []
     for x0, _, x1, text in row:
-        if text in codes:
+        digits = text.strip("()-")
+        glued = numbers and NUMBER_RE.match(text) and len(digits) == 3 and x0 - numbers[-1]["x_max"] < THOUSANDS_GAP
+        if text in codes and not glued:
             break
         if not NUMBER_RE.match(text):
             continue
-        digits = text.strip("()-")
-        if numbers and len(digits) == 3 and x0 - numbers[-1]["x_max"] < THOUSANDS_GAP:
+        if glued:
             numbers[-1]["digits"] += digits
             numbers[-1]["x_max"] = x1
             numbers[-1]["negative"] |= text.endswith(")")
@@ -222,23 +352,23 @@ def numbers_after(words, code, codes):
 
 def first_value(words, code, codes):
     """Value of `code`'s row: 0 if the cell is blank, None if the code isn't on the page."""
-    if not any(w[3] == code for w in words):
+    if not code_words(words, code):
         return None
     numbers = numbers_after(words, code, codes)
     return numbers[0][1] if numbers else 0
 
 
-def extract_actif(words):
-    codes = set(ACTIF) | {amort for amort, _ in ACTIF.values() if amort}
+def extract_actif(words, actif_codes):
+    codes = set(actif_codes) | {amort for amort, _ in actif_codes.values() if amort}
     # Right-aligned net values end after the centered "Net" header, amortissements values before it.
     net_header_end = next(w for w in words if w[3] == "Net")[2]
     actif = {}
-    for brut_code, (amort_code, label) in ACTIF.items():
+    for brut_code, (amort_code, label) in actif_codes.items():
         brut = first_value(words, brut_code, codes)
         if amort_code is None:
             actif[brut_code] = {"label": label, "brut": brut, "amort": 0, "net": brut}
             continue
-        if not any(w[3] == amort_code for w in words):
+        if not code_words(words, amort_code):
             actif[brut_code] = {"label": label, "brut": brut, "amort": None, "net": None}
             continue
         numbers = numbers_after(words, amort_code, codes)
@@ -284,28 +414,30 @@ def extract_metadata(words):
 def extract_bilan(pdf_path):
     """Missing forms are listed in "formulaires_manquants" and their values are None."""
     pages = read_pages(pdf_path)
-    forms = {str(form): find_form_page(pages, form) for form in (2050, 2051, 2052, 2053, *ANNEXES)}
-    actif_page = forms["2050"]
+    regime = "simplifie" if find_form_page(pages, "2033-A") and not find_form_page(pages, "2050") else "normal"
+    actif_form, actif_codes, sections = REGIMES[regime]
+    form_names = (actif_form, *(form for section_forms in sections.values() for form in section_forms))
+    forms = {form: find_form_page(pages, form) for form in form_names}
+    actif_page = forms[actif_form]
     if actif_page:
-        metadata, actif = extract_metadata(actif_page), extract_actif(actif_page)
+        metadata, actif = extract_metadata(actif_page), extract_actif(actif_page, actif_codes)
     else:
         metadata = dict.fromkeys(("entreprise", "siret", "date_cloture", "exercice", "duree_mois"))
-        actif = {code: {"label": label, "brut": None, "amort": None, "net": None} for code, (_, label) in ACTIF.items()}
+        actif = {code: {"label": label, "brut": None, "amort": None, "net": None} for code, (_, label) in actif_codes.items()}
     # A missing page is read as an empty one: every code comes out as None.
     return {
         "fichier": pdf_path,
         **metadata,
+        "regime": regime,
         "formulaires_manquants": [form for form, words in forms.items() if words is None],
         "actif": actif,
-        "passif": extract_simple(forms["2051"] or [], PASSIF),
-        "compte_resultat": {
-            **extract_simple(forms["2052"] or [], COMPTE_RESULTAT),
-            **extract_simple(forms["2053"] or [], COMPTE_RESULTAT_SUITE),
-        },
-        "annexes": {
-            code: value
-            for form, codes in ANNEXES.items()
-            for code, value in extract_simple(forms[form] or [], codes).items()
+        **{
+            section: {
+                code: value
+                for form, codes in section_forms.items()
+                for code, value in extract_simple(forms[form] or [], codes).items()
+            }
+            for section, section_forms in sections.items()
         },
     }
 

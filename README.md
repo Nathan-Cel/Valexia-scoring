@@ -7,7 +7,7 @@ il extrait la liasse fiscale, calcule 66 ratios financiers et, à terme, produit
 
 | Dossier / fichier | Rôle |
 |---|---|
-| `module_extraction/` | Lit les formulaires DGFiP 2050 à 2053 et quelques lignes des annexes 2054 à 2059-E d'un PDF et les convertit en JSON (un fichier par exercice). |
+| `module_extraction/` | Lit les formulaires DGFiP 2050 à 2053 et quelques lignes des annexes 2054 à 2059-E (régime réel normal), ou 2033-A, B, C et E (régime simplifié), d'un PDF et les convertit en JSON (un fichier par exercice). |
 | `module_ratios/` | Les 66 ratios du catalogue VALEXIA, une fonction par ratio, avec la traçabilité de chaque donnée. |
 | `pipeline.ipynb` | Pipeline étape par étape : extraction, puis calcul des ratios dans un DataFrame. |
 | `testing_doc/` | PDF de test (ENTREPRISE-A, exercices 2022 et 2023). |
@@ -70,4 +70,5 @@ resultats = calculer_tout(donnees_depuis_liasse(bilan, precedent), params={"PRIX
 - [x] Extraction de la liasse 2050-2053
 - [x] Calcul des 66 ratios, données N-1 multi-exercices
 - [x] Extraction des annexes 2054 / 2057 / 2058-C / 2059-E (investissements, échéances, dividendes, effectif)
+- [x] Extraction du régime simplifié 2033-A / B / C / E (non testée : aucun PDF 2033 avec couche texte disponible)
 - [ ] VALEXIA score et recommandation finale
