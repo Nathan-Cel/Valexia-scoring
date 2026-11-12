@@ -120,6 +120,8 @@ def _cloture_precedente(bilan: Mapping[str, Any]) -> str:
 
 def trouver_precedent(bilan: Mapping[str, Any], bilans: Iterable[Mapping[str, Any]]) -> Mapping[str, Any] | None:
     """La liasse de l'exercice précédent de la même entreprise parmi `bilans`, ou None."""
+    if bilan["date_cloture"] is None:  # formulaire 2050 absent
+        return None
     cloture = _cloture_precedente(bilan)
     return next((b for b in bilans if b["siret"] == bilan["siret"] and b["date_cloture"] == cloture), None)
 
