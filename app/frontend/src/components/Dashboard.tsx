@@ -176,7 +176,7 @@ function Synthese({ company, exercise, families, onFamily, onFill }: {
 
   return (
     <div className="synthese">
-      <ScoreCard score={exercise.score} families={families} onFamily={onFamily} />
+      <ScoreCard company={company} viewed={exercise} families={families} onFamily={onFamily} />
 
       <section className="kpis" aria-label="Chiffres clés">
         {KPIS.map((k) => {
@@ -211,9 +211,24 @@ function Synthese({ company, exercise, families, onFamily, onFill }: {
 const CLASS_TONE: Record<ScoreClass, Rating> = { A: 'good', B: 'good', C: 'medium', D: 'bad', E: 'bad' }
 const noteText = (n: number) => n.toFixed(1).replace('.', ',').replace(',0', '')
 
-function ScoreCard({ score, families, onFamily }: { score: ValexiaScore; families: Family[]; onFamily: (id: string) => void }) {
+// Le VALEXIA score est unique : celui du dernier exercice, qui décide de la reprise aujourd'hui.
+// Les exercices précédents ne servent qu'à montrer son évolution.
+function ScoreCard({ company, viewed, families, onFamily }: {
+  company: Company; viewed: Exercise; families: Family[]; onFamily: (id: string) => void
+}) {
+  const latest = company.exercises[company.exercises.length - 1]
+  const score: ValexiaScore = latest.score
   const tone = score.classe ? CLASS_TONE[score.classe] : null
   const titles = Object.fromEntries(families.map((f) => [f.id, f.title]))
+  const history = company.exercises.filter((e) => e.score.score != null)
+  const before = history.length > 1 && history[history.length - 1].id === latest.id ? history[history.length - 2] : null
+  const delta = before && score.score != null ? score.score - before.score.score! : null
+  // thème qui a le plus bougé dans le sens du score, pour expliquer la variation
+  const driver = before && delta != null && Math.abs(delta) >= 1
+    ? score.familles
+      .map((f) => ({ f, d: f.note != null ? f.note - (before.score.familles.find((g) => g.id === f.id)?.note ?? f.note) : 0 }))
+      .sort((a, b) => (delta < 0 ? a.d - b.d : b.d - a.d))[0]
+    : null
 
   return (
     <section className={`score-card ${tone ? `score-${tone}` : ''}`} aria-label="VALEXIA Score">
@@ -224,7 +239,7 @@ function ScoreCard({ score, families, onFamily }: { score: ValexiaScore; familie
         </div>
         <div className="score-text">
           <span className="assist-chip" title={`Paramètres ${score.version}`}><Icon name="science" size={18} />Provisoire · en attente de validation</span>
-          <h2>VALEXIA Score</h2>
+          <h2>VALEXIA Score <span className="score-year">exercice {latest.exercice}</span></h2>
           {score.classe && tone ? (
             <span className={`rating rating-${tone} score-class`}>
               <Icon name={RATING[tone].icon} size={18} fill />Niveau {score.classe} · {score.appreciation}
@@ -235,6 +250,32 @@ function ScoreCard({ score, families, onFamily }: { score: ValexiaScore; familie
             Indice de confiance {Math.round(score.confiance * 100)} %
             {score.note_prix != null && <> · note de prix {Math.round(score.note_prix)} / 100</>}
           </p>
+          {history.length > 1 && (
+            <div className="score-history" aria-label="Évolution du score">
+              {history.map((e, i) => (
+                <span key={e.id} className="score-step">
+                  {i > 0 && <Icon name="arrow_forward" size={16} />}
+                  <span className={e.id === viewed.id && viewed.id !== latest.id ? 'score-step-viewed' : ''}>
+                    {e.exercice} : <strong>{Math.round(e.score.score!)}</strong>
+                  </span>
+                </span>
+              ))}
+              {delta != null && (
+                <span className={`trend trend-${delta > 0 ? 'good' : delta < 0 ? 'bad' : 'neutral'}`}>
+                  <Icon name={delta > 0 ? 'arrow_upward' : delta < 0 ? 'arrow_downward' : 'arrow_forward'} size={16} />
+                  {delta > 0 ? '+' : ''}{noteText(delta)} pts
+                </span>
+              )}
+            </div>
+          )}
+          {driver && Math.abs(driver.d) >= 1 && (
+            <p className="score-meta">
+              {delta! < 0 ? 'Baisse' : 'Hausse'} portée surtout par {titles[driver.f.id] ?? driver.f.nom} ({driver.d > 0 ? '+' : ''}{Math.round(driver.d)} pts).
+            </p>
+          )}
+          {viewed.id !== latest.id && (
+            <p className="score-meta">Vous consultez l’exercice {viewed.exercice} : le score affiché reste celui du dernier exercice ({latest.exercice}).</p>
+          )}
           {score.plafonds.length > 0 && (
             <p className="score-cap"><Icon name="warning" size={18} fill />
               Score plafonné{score.score_avant_plafond != null && <> (sans garde-fou : {noteText(score.score_avant_plafond)})</>} : {score.plafonds.join(' ; ')}.

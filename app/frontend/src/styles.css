@@ -416,6 +416,11 @@ h3 { font: var(--md-sys-typescale-title-medium); letter-spacing: var(--md-sys-ty
 .score-bar { height: 8px; border-radius: var(--md-sys-shape-corner-full); background: color-mix(in srgb, var(--md-sys-color-on-primary-container) 14%, transparent); overflow: hidden; }
 .score-bar span { display: block; height: 100%; border-radius: inherit; background: var(--md-sys-color-primary); }
 .score-family-note { text-align: right; font-variant-numeric: tabular-nums; }
+.score-year { font: var(--md-sys-typescale-label-large); opacity: .75; font-stretch: 100%; margin-left: 6px; }
+.score-history { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font: var(--md-sys-typescale-label-large); font-variant-numeric: tabular-nums; }
+.score-step { display: inline-flex; align-items: center; gap: 6px; }
+.score-step-viewed { text-decoration: underline; text-underline-offset: 3px; }
+.score-history .trend { margin-left: 6px; color: inherit; }
 @media (max-width: 900px) { .score-card { grid-template-columns: minmax(0, 1fr); } }
 
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(176px, 1fr)); gap: 8px; }
