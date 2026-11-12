@@ -1,0 +1,330 @@
+"""Extraction tolérante d'un PDF et construction du tableau de bord d'une entreprise."""
+from __future__ import annotations
+
+import subprocess
+from typing import Any
+
+from module_extraction import extract as ex
+from module_ratios import AGGREGATES, DEFAULT_PARAMS, FIELDS, RATIOS, calculer_tout, donnees_depuis_liasse
+from module_ratios.glossaire import DEFINITIONS, FAMILLES, SEUILS, UNITES, apprecier
+from module_ratios.liasse import _cloture_precedente
+from module_ratios.model import Datum
+from module_ratios.registry import Context, MissingData, NotSignificant
+from module_score import calculer_score
+
+# Paramètres saisis par l'utilisateur (absents des liasses)
+USER_PARAMS = {
+    "PRIX": "Prix d'acquisition",
+    "WACC": "Coût du capital (WACC)",
+    "FCF_PREV": "Free cash flows prévisionnels",
+}
+PARAM_LABELS = {
+    **USER_PARAMS,
+    "TAUX_IS": "Taux d'impôt sur les sociétés",
+    "COEF_TVA": "Coefficient de TVA",
+    "PART_FIXE_ACE": "Part fixe des charges externes",
+    "JOURS": "Nombre de jours",
+}
+MAIN_FORMS = {2050: "bilan actif", 2051: "bilan passif", 2052: "compte de résultat", 2053: "compte de résultat (suite)"}
+
+
+class ExtractionError(Exception):
+    """Le PDF ne peut pas être exploité ; `message` est affiché tel quel à l'utilisateur."""
+
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+def pdftotext_available() -> bool:
+    try:
+        subprocess.run(["pdftotext", "-v"], capture_output=True, check=False)
+        return True
+    except OSError:
+        return False
+
+
+def extraire(pdf_path: str, filename: str) -> tuple[dict, list[dict]]:
+    """Liasse extraite d'un PDF et remarques non bloquantes. Lève ExtractionError si le PDF est inexploitable.
+
+    Contrairement à extract_bilan, une annexe absente (2054, 2057, 2058-C, 2059-E) n'est pas bloquante :
+    ses lignes sont transmises à None et seuls les ratios qui en dépendent sortent en "missing".
+    """
+    try:
+        pages = ex.read_pages(pdf_path)
+    except FileNotFoundError:
+        raise ExtractionError("pdftotext_absent", "pdftotext est introuvable sur cette machine "
+                              "(installer poppler-utils : sudo apt install poppler-utils).")
+    except subprocess.CalledProcessError:
+        raise ExtractionError("pdf_illisible", "PDF illisible : fichier corrompu ou protégé par mot de passe.")
+
+    if not pages:
+        raise ExtractionError("pdf_illisible", "PDF illisible : aucune page trouvée.")
+    if not any(pages):
+        raise ExtractionError("pdf_scanne", "PDF scanné : il ne contient aucun texte exploitable "
+                              "(la reconnaissance de caractères n'est pas encore prise en charge).")
+
+    text = " ".join(w[3] for words in pages for w in words)
+    found = {}
+    for form, label in MAIN_FORMS.items():
+        try:
+            found[form] = ex.find_form_page(pages, form)
+        except ValueError:
+            if "2033" in text:
+                raise ExtractionError("regime_simplifie", "Liasse au régime simplifié (formulaires 2033) : "
+                                      "seul le régime réel normal (2050 à 2053) est pris en charge.")
+            raise ExtractionError("formulaire_absent", f"Formulaire DGFiP {form} ({label}) introuvable dans ce PDF : "
+                                  "ce n'est pas une liasse fiscale complète.")
+
+    try:
+        bilan = {
+            "fichier": filename,
+            **ex.extract_metadata(found[2050]),
+            "actif": ex.extract_actif(found[2050]),
+            "passif": ex.extract_simple(found[2051], ex.PASSIF),
+            "compte_resultat": {
+                **ex.extract_simple(found[2052], ex.COMPTE_RESULTAT),
+                **ex.extract_simple(found[2053], ex.COMPTE_RESULTAT_SUITE),
+            },
+        }
+    except Exception:  # mise en page inattendue : repères du formulaire introuvables
+        raise ExtractionError("mise_en_page", "Mise en page de la liasse non reconnue : "
+                              "les repères du formulaire 2050 (entreprise, SIRET, colonne Net) sont introuvables.")
+
+    if len(bilan["siret"]) != 14:
+        raise ExtractionError("siret_absent", "SIRET introuvable sur le formulaire 2050 : "
+                              "impossible de rattacher ce bilan à une entreprise.")
+    if not bilan["date_cloture"]:
+        raise ExtractionError("date_absente", "Date de clôture introuvable sur le formulaire 2050.")
+    if not bilan["entreprise"]:
+        bilan["entreprise"] = f"Entreprise {bilan['siret']}"
+
+    notes, annexes = [], {}
+    for form, codes in ex.ANNEXES.items():
+        try:
+            annexes.update(ex.extract_simple(ex.find_form_page(pages, form), codes))
+        except Exception:
+            annexes.update({code: {"label": label, "valeur": None} for code, label in codes.items()})
+            labels = ", ".join(label.split(" - ")[0].lower() for label in codes.values())
+            notes.append({"level": "warning", "code": "annexe_absente",
+                          "message": f"Annexe {form} absente du PDF : {labels} non disponible(s)."})
+    bilan["annexes"] = annexes
+    return bilan, notes
+
+
+# ---------------------------------------------------------------- tableau de bord
+def _safe(ctx: Context, key: str) -> float | None:
+    try:
+        return ctx[key]
+    except (MissingData, NotSignificant):
+        return None
+
+
+def _label(key: str) -> str:
+    if key in FIELDS:
+        return FIELDS[key].label
+    if key in AGGREGATES:
+        return AGGREGATES[key].label
+    return PARAM_LABELS.get(key, key)
+
+
+def _structure(bilan: dict) -> dict:
+    a, p = bilan["actif"], bilan["passif"]
+    net = lambda *codes: sum(a[c]["net"] for c in codes)  # noqa: E731
+    val = lambda *codes: sum(p[c]["valeur"] for c in codes)  # noqa: E731
+    stocks, treso = net("BL", "BN", "BP", "BR", "BT"), net("CD", "CF")
+    total_actif, total_passif = a["CO"]["net"], p["EE"]["valeur"]
+    dettes_fin = val("DS", "DT", "DU", "DV")
+    actif = [
+        ("Actif immobilisé", net("BJ")),
+        ("Stocks", stocks),
+        ("Créances", net("CJ") - stocks - treso),
+        ("Trésorerie", treso),
+    ]
+    passif = [
+        ("Capitaux propres", val("DL")),
+        ("Provisions et autres fonds propres", val("DO", "DR")),
+        ("Dettes financières", dettes_fin),
+        ("Dettes d'exploitation et diverses", val("EC") - dettes_fin),
+    ]
+    actif.append(("Autres", total_actif - sum(v for _, v in actif)))
+    passif.append(("Autres", total_passif - sum(v for _, v in passif)))
+
+    def as_list(rows, total):
+        # un écart d'arrondi de quelques euros ne mérite pas un segment « Autres »
+        return [{"label": k, "value": v} for k, v in rows
+                if v != 0 and not (k == "Autres" and abs(v) < 0.005 * abs(total))]
+
+    return {"actif": as_list(actif, total_actif), "passif": as_list(passif, total_passif),
+            "total_actif": total_actif, "total_passif": total_passif}
+
+
+def _exercise_view(ex_row: dict, precedent: dict | None, params: dict) -> dict:
+    bilan = ex_row["bilan"]
+    data = donnees_depuis_liasse(bilan, precedent["bilan"] if precedent else None)
+    # valeurs saisies à la main par l'utilisateur pour combler un manque, tracées comme telles
+    # (seulement pour une donnée que l'extraction n'a pas fournie)
+    overrides = {k: v for k, v in ex_row.get("overrides", {}).items()
+                 if k in FIELDS and data.get(k, {}).get("value") is None}
+    for key, value in overrides.items():
+        data[key] = {"value": value, "code": None, "document": None, "note": "Saisi à la main"}
+    merged = {**DEFAULT_PARAMS, **params}
+    ctx = Context({k: Datum.coerce(v) for k, v in data.items()}, merged)
+    resultats = calculer_tout(data, params)
+
+    ratios, counts = {}, {"ok": 0, "missing": 0, "not_significant": 0}
+    for rid, r in resultats.items():
+        counts[r.status.value] += 1
+        missing_key = r.message.removeprefix("donnée manquante : ") if r.status.value == "missing" else None
+        ratios[rid] = {
+            "status": r.status.value,
+            "value": r.value,
+            "message": r.message,
+            "missing_key": missing_key,
+            "missing_label": _label(missing_key) if missing_key else None,
+            "saisissable": missing_key in USER_PARAMS or missing_key in FIELDS,
+            "saisie": "parametre" if missing_key in USER_PARAMS else "donnee" if missing_key in FIELDS else None,
+            "rating": apprecier(rid, RATIOS[rid].sense, r.value),
+            "inputs": [{"key": k, "label": _label(k), **v} for k, v in r.inputs.items()],
+        }
+
+    notes = list(ex_row["notes"])
+    structure = _structure(bilan)
+    if structure["total_actif"] == 0 and bilan["compte_resultat"]["FL"]["valeur"] == 0:
+        notes.insert(0, {"level": "error", "code": "extraction_vide",
+                         "message": "Aucun montant n'a été lu sur ce bilan : l'extraction a probablement échoué."})
+    elif structure["total_actif"] != structure["total_passif"]:
+        notes.insert(0, {"level": "error", "code": "desequilibre",
+                         "message": f"Extraction suspecte : total actif ({structure['total_actif']:,} €) ≠ total passif "
+                                    f"({structure['total_passif']:,} €). Vérifier les montants dans l'onglet Liasse."
+                                    .replace(",", " ")})
+    if bilan["duree_mois"] is None:
+        notes.append({"level": "warning", "code": "duree_inconnue",
+                      "message": "Durée de l'exercice illisible : les ratios sont calculés pour 12 mois."})
+    elif bilan["duree_mois"] != 12:
+        notes.append({"level": "warning", "code": "duree",
+                      "message": f"Exercice de {bilan['duree_mois']} mois : les ratios en jours et les croissances "
+                                 "sont calculés comme pour 12 mois et sont donc faussés."})
+    if precedent is None:
+        n1 = sum(1 for r in ratios.values() if (r["missing_key"] or "").endswith("_N1"))
+        notes.append({"level": "info", "code": "n1_absent",
+                      "message": f"Bilan de l'exercice précédent (clôture {_cloture_precedente(bilan)}) non fourni : "
+                                 f"{n1} ratios de variation ne sont pas calculables. Ajoutez-le pour les débloquer."})
+
+    # valeur de chaque donnée, agrégat et paramètre, avec sa ligne de liasse : le glossaire cliquable les affiche
+    values = {k: {"value": d.get("value"), "code": d.get("code"), "document": d.get("document"), "note": d.get("note")}
+              for k, d in data.items()}
+    values.update({k: {"value": _safe(ctx, k)} for k in AGGREGATES})
+    values.update({k: {"value": v} for k, v in merged.items()})
+
+    treso, cbc = _safe(ctx, "TRESO"), _safe(ctx, "CBC")
+    return {
+        "score": _score_view(resultats),
+        "id": ex_row["id"],
+        "exercice": bilan["exercice"],
+        "date_cloture": bilan["date_cloture"],
+        "duree_mois": bilan["duree_mois"],
+        "fichier": ex_row["filename"],
+        "n1_id": precedent["id"] if precedent else None,
+        "notes": notes,
+        "counts": counts,
+        "kpis": {
+            "CA": _safe(ctx, "CA"),
+            "EBE": _safe(ctx, "EBE"),
+            "RN": _safe(ctx, "RN"),
+            "TRESO_NETTE": None if treso is None or cbc is None else treso - cbc,
+            "CP": _safe(ctx, "CP"),
+        },
+        "sig": [
+            {"key": key, "label": label, "value": _safe(ctx, key)}
+            for key, label in (("CA", "Chiffre d'affaires"), ("VA", "Valeur ajoutée"),
+                               ("EBE", "Excédent brut d'exploitation"), ("RE", "Résultat d'exploitation"),
+                               ("RCAI", "Résultat courant avant impôts"), ("RN", "Résultat net"))
+        ],
+        "structure": structure,
+        "ratios": ratios,
+        "values": values,
+        "overrides": overrides,
+        "liasse": {k: bilan[k] for k in ("actif", "passif", "compte_resultat", "annexes")},
+    }
+
+
+def _score_view(resultats: dict) -> dict:
+    """VALEXIA score de l'exercice (module_score) : note, niveau, recommandation et note de chaque famille."""
+    s = calculer_score(resultats)
+    return {
+        "score": s.score,
+        "classe": s.classe,
+        "appreciation": s.appreciation,
+        "recommandation": s.recommandation,
+        "confiance": s.confiance,
+        "indicatif": s.indicatif,
+        "score_avant_plafond": s.score_avant_plafond,
+        "plafonds": s.plafonds_appliques,
+        "note_prix": s.note_prix,
+        "version": s.version,
+        "familles": [{"id": f"R{f.numero:02d}", "nom": f.nom, "poids": f.poids, "note": f.note,
+                      "ratios_notes": f.ratios_notes, "ratios_notables": f.ratios_notables} for f in s.familles],
+    }
+
+
+def catalog() -> list[dict]:
+    return [
+        {"id": r.id, "name": r.name, "family": r.family, "formula": r.formula, "unit": r.unit.value, "sense": r.sense,
+         "priority": r.priority, "benchmark": r.benchmark, "source": r.source, "requested": r.requested,
+         "famille": r.id.split(".")[0], "seuils": SEUILS.get(r.id)}
+        for r in RATIOS.values()
+    ]
+
+
+def glossary() -> dict:
+    """Définition de chaque donnée, agrégat, paramètre et ratio, et présentation des familles."""
+    terms = {}
+    for k, f in FIELDS.items():
+        terms[k] = {"label": f.label, "kind": "donnee", "liasse": f.liasse, "unit": UNITES.get(k, "eur")}
+    for k, a in AGGREGATES.items():
+        terms[k] = {"label": a.label, "kind": "agregat", "formula": a.formula, "unit": UNITES.get(k, "eur")}
+    for k, v in DEFAULT_PARAMS.items():
+        terms[k] = {"label": PARAM_LABELS.get(k, k), "kind": "parametre", "unit": UNITES.get(k, "number"),
+                    "saisissable": k in USER_PARAMS, "defaut": v}
+    for r in RATIOS.values():
+        terms[r.id] = {"label": r.name, "kind": "ratio", "formula": r.formula, "unit": r.unit.value}
+    for k, t in terms.items():
+        t["key"] = k
+        t["definition"] = DEFINITIONS.get(k)
+    families = [{"id": fid, "title": title, "question": question, "headline": headline,
+                 "name": next(r.family for r in RATIOS.values() if r.id.startswith(fid + "."))}
+                for fid, (title, question, headline) in FAMILLES.items()]
+    return {"terms": terms, "families": families}
+
+
+def company_view(company: dict, exercises: list[dict]) -> dict:
+    params = {k: v for k, v in company["params"].items() if k in USER_PARAMS and v is not None}
+    by_date = {e["date_cloture"]: e for e in exercises}
+    return {
+        "id": company["id"],
+        "name": company["name"],
+        "siret": company["siret"],
+        "params": {k: company["params"].get(k) for k in USER_PARAMS},
+        "catalog": catalog(),
+        "exercises": [_exercise_view(e, by_date.get(_cloture_precedente(e["bilan"])), params) for e in exercises],
+    }
+
+
+FORMATS = {"pct": "{:.1%}", "x": "{:.2f} x", "days": "{:.0f} j", "eur": "{:,.0f} €", "months": "{:.1f} mois"}
+
+
+def csv_rows(view: dict[str, Any], exercise: dict) -> list[dict]:
+    rows = []
+    for meta in view["catalog"]:
+        r = exercise["ratios"][meta["id"]]
+        rows.append({
+            "entreprise": view["name"], "siret": view["siret"], "exercice": exercise["exercice"],
+            "n1_disponible": exercise["n1_id"] is not None, "id": meta["id"], "famille": meta["family"],
+            "ratio": meta["name"], "valeur": r["value"],
+            "affichage": FORMATS[meta["unit"]].format(r["value"]) if r["value"] is not None else None,
+            "unite": meta["unit"], "status": r["status"], "priorite": meta["priority"],
+            "demande_valexia": meta["requested"], "formule": meta["formula"], "message": r["message"],
+        })
+    return rows

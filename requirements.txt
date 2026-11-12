@@ -1,3 +1,7 @@
 ipykernel
 nbconvert
 pandas
+fastapi
+uvicorn
+python-multipart
+rapidfuzz
