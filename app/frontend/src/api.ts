@@ -1,0 +1,209 @@
+// Client de l'API locale : types et appels, avec des messages d'erreur lisibles par l'utilisateur.
+
+export type Unit = 'pct' | 'x' | 'days' | 'eur' | 'months'
+export type Status = 'ok' | 'missing' | 'not_significant'
+export type Rating = 'good' | 'medium' | 'bad'
+export type ParamKey = 'PRIX' | 'WACC' | 'FCF_PREV'
+
+export interface CompanySummary {
+  id: number
+  siret: string
+  name: string
+  exercices: number[]
+}
+
+export interface RatioMeta {
+  id: string
+  name: string
+  family: string
+  formula: string
+  unit: Unit
+  sense: 'up' | 'down' | 'neutral'
+  priority: 'P1' | 'P2' | 'P3'
+  benchmark: string | null
+  source: string
+  requested: boolean
+  famille: string
+  seuils: [number, number] | null
+}
+
+export type TermUnit = Unit | 'count' | 'number' | 'eur_list'
+
+export interface Term {
+  key: string
+  label: string
+  kind: 'donnee' | 'agregat' | 'parametre' | 'ratio'
+  definition: string | null
+  unit: TermUnit
+  formula?: string
+  liasse?: string
+  saisissable?: boolean
+}
+
+export interface Family {
+  id: string
+  title: string
+  question: string
+  headline: string
+  name: string
+}
+
+export interface Glossary {
+  terms: Record<string, Term>
+  families: Family[]
+}
+
+export interface ValueSource {
+  value: number | number[] | null
+  code?: string | null
+  document?: string | null
+  note?: string | null
+}
+
+export interface RatioInput {
+  key: string
+  label: string
+  value: number | number[] | null
+  code?: string
+  document?: string
+  note?: string
+}
+
+export interface RatioValue {
+  status: Status
+  value: number | null
+  message: string | null
+  missing_key: string | null
+  missing_label: string | null
+  saisissable: boolean
+  rating: Rating | null
+  inputs: RatioInput[]
+}
+
+export interface Note {
+  level: 'error' | 'warning' | 'info'
+  code: string
+  message: string
+}
+
+export interface Segment {
+  label: string
+  value: number
+}
+
+export interface LiasseLine {
+  label: string
+  valeur?: number | null
+  brut?: number
+  amort?: number
+  net?: number
+}
+
+export interface Exercise {
+  id: number
+  exercice: number
+  date_cloture: string
+  duree_mois: number | null
+  fichier: string
+  n1_id: number | null
+  notes: Note[]
+  counts: Record<Status, number>
+  kpis: Record<'CA' | 'EBE' | 'RN' | 'TRESO_NETTE' | 'CP', number | null>
+  sig: { key: string; label: string; value: number | null }[]
+  structure: { actif: Segment[]; passif: Segment[]; total_actif: number; total_passif: number }
+  ratios: Record<string, RatioValue>
+  values: Record<string, ValueSource>
+  liasse: Record<'actif' | 'passif' | 'compte_resultat' | 'annexes', Record<string, LiasseLine>>
+}
+
+export interface Params {
+  PRIX: number | null
+  WACC: number | null
+  FCF_PREV: number[] | null
+}
+
+export interface Company {
+  id: number
+  name: string
+  siret: string
+  params: Params
+  catalog: RatioMeta[]
+  exercises: Exercise[]
+}
+
+export interface UploadResult {
+  filename: string
+  status: 'ok' | 'error' | 'doublon'
+  code?: string
+  message?: string
+  company_id?: number
+  entreprise?: string
+  siret?: string
+  exercice?: number
+  created?: boolean
+  replaced?: boolean
+  notes?: Note[]
+}
+
+export class ApiError extends Error {
+  status: number // 0 : serveur injoignable
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(path, init)
+  } catch {
+    throw new ApiError('Serveur VALEXIA injoignable. Vérifiez que l’application est lancée (app/run.sh).', 0)
+  }
+  let body: unknown = null
+  try {
+    body = await response.json()
+  } catch {
+    // réponse non JSON (proxy, serveur arrêté pendant la requête...)
+  }
+  if (!response.ok) {
+    const detail = (body as { detail?: unknown } | null)?.detail
+    let message = `Erreur ${response.status}.`
+    if (typeof detail === 'string') message = detail
+    else if (Array.isArray(detail)) message = 'Données invalides : ' + detail.map((d) => d?.msg ?? '').join(' ; ')
+    else if (response.status >= 500) message = 'Serveur VALEXIA injoignable ou en erreur.'
+    throw new ApiError(message, response.status >= 502 ? 0 : response.status)
+  }
+  return body as T
+}
+
+const json = (method: string, body?: unknown): RequestInit => ({
+  method,
+  headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+  body: body === undefined ? undefined : JSON.stringify(body),
+})
+
+export const MAX_PDF_BYTES = 30 * 1024 * 1024
+
+export const api = {
+  glossary: () => request<Glossary>('/api/glossaire'),
+  health: () => request<{ ok: boolean; pdftotext: boolean }>('/api/health'),
+  companies: () => request<CompanySummary[]>('/api/companies'),
+  company: (id: number) => request<Company>(`/api/companies/${id}`),
+  patchCompany: (id: number, body: { name?: string; params?: Params }) =>
+    request<Company>(`/api/companies/${id}`, json('PATCH', body)),
+  deleteCompany: (id: number) => request(`/api/companies/${id}`, json('DELETE')),
+  restoreCompany: (id: number) => request(`/api/companies/${id}/restore`, json('POST')),
+  deleteExercise: (id: number) => request(`/api/exercises/${id}`, json('DELETE')),
+  restoreExercise: (id: number) => request(`/api/exercises/${id}/restore`, json('POST')),
+  upload: (files: File[], companyId: number | null, replace = false) => {
+    const form = new FormData()
+    files.forEach((f) => form.append('files', f))
+    if (companyId !== null) form.append('company_id', String(companyId))
+    if (replace) form.append('replace', 'true')
+    return request<{ results: UploadResult[] }>('/api/upload', { method: 'POST', body: form })
+  },
+  pdfUrl: (exerciseId: number) => `/api/exercises/${exerciseId}/pdf`,
+  csvUrl: (companyId: number, exerciseId?: number) =>
+    `/api/companies/${companyId}/export.csv` + (exerciseId ? `?exercise_id=${exerciseId}` : ''),
+}
