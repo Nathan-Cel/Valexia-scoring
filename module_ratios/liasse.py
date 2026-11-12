@@ -10,7 +10,7 @@ from typing import Any
 
 from .fields import DEFAULT_PARAMS
 from .model import Datum
-from .registry import AGGREGATES, Context
+from .registry import AGGREGATES, Context, MissingData, NotSignificant
 
 # donnée -> (section de l'extraction, colonne, codes de la liasse sommés)
 MAPPING: dict[str, tuple[str, str, tuple[str, ...]]] = {
@@ -97,15 +97,16 @@ MAPPING_N1: dict[str, str] = {
 }
 
 
-def _somme(values: list[float | None]) -> float | None:
-    """Somme des valeurs, ou None si l'une d'elles est absente de la liasse."""
-    return None if None in values else sum(values)
+def _somme(bilan: Mapping[str, Any], section: str, column: str, codes: tuple[str, ...]) -> float | None:
+    """Somme des lignes `codes` ; None si une ligne est absente de l'extraction (formulaire manquant...)."""
+    values = [bilan.get(section, {}).get(code, {}).get(column) for code in codes]
+    return None if any(v is None for v in values) else sum(values)
 
 
 def _donnees_exercice(bilan: Mapping[str, Any]) -> dict[str, dict]:
     return {
         key: {
-            "value": _somme([bilan[section][code][column] for code in codes]),
+            "value": _somme(bilan, section, column, codes),
             "code": " + ".join(codes),
             "document": bilan.get("fichier"),
         }
@@ -140,7 +141,11 @@ def donnees_depuis_liasse(bilan: Mapping[str, Any], precedent: Mapping[str, Any]
     ctx = Context({k: Datum.coerce(v) for k, v in data_n1.items()}, dict(DEFAULT_PARAMS))
     for key, source in MAPPING_N1.items():
         if source in AGGREGATES:
-            data[key] = {"value": AGGREGATES[source].func(ctx), "code": AGGREGATES[source].formula,
+            try:
+                value = AGGREGATES[source].func(ctx)
+            except (MissingData, NotSignificant):
+                value = None  # donnée N-1 absente : le ratio sortira en "missing"
+            data[key] = {"value": value, "code": AGGREGATES[source].formula,
                          "document": precedent.get("fichier"), "note": "calculé sur la liasse N-1"}
         else:
             data[key] = data_n1[source]

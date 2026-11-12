@@ -196,7 +196,14 @@ def find_form_page(pages, form):
     for words in pages:
         if re.search(rf"DGFiP\s+N°\s*{pattern}\b", " ".join(w[3] for w in words)):
             return words
-    return None
+    raise ValueError(f"Form {form} not found")
+
+
+def form_page_or_none(pages, form):
+    try:
+        return find_form_page(pages, form)
+    except ValueError:
+        return None
 
 
 def numbers_after(words, code, codes):
@@ -284,7 +291,7 @@ def extract_metadata(words):
 def extract_bilan(pdf_path):
     """Missing forms are listed in "formulaires_manquants" and their values are None."""
     pages = read_pages(pdf_path)
-    forms = {str(form): find_form_page(pages, form) for form in (2050, 2051, 2052, 2053, *ANNEXES)}
+    forms = {str(form): form_page_or_none(pages, form) for form in (2050, 2051, 2052, 2053, *ANNEXES)}
     actif_page = forms["2050"]
     if actif_page:
         metadata, actif = extract_metadata(actif_page), extract_actif(actif_page)
