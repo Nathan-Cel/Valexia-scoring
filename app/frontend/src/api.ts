@@ -100,7 +100,33 @@ export interface LiasseLine {
   net?: number
 }
 
+export type ScoreClass = 'A' | 'B' | 'C' | 'D' | 'E'
+
+export interface FamilyScore {
+  id: string
+  nom: string
+  poids: number
+  note: number | null
+  ratios_notes: number
+  ratios_notables: number
+}
+
+export interface ValexiaScore {
+  score: number | null
+  classe: ScoreClass | null
+  appreciation: string | null
+  recommandation: string
+  confiance: number
+  indicatif: boolean
+  score_avant_plafond: number | null
+  plafonds: string[]
+  note_prix: number | null
+  version: string
+  familles: FamilyScore[]
+}
+
 export interface Exercise {
+  score: ValexiaScore
   id: number
   exercice: number
   date_cloture: string

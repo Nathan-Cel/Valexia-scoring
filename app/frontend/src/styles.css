@@ -372,7 +372,8 @@ h3 { font: var(--md-sys-typescale-title-medium); letter-spacing: var(--md-sys-ty
 .synthese { display: flex; flex-direction: column; gap: 24px; }
 
 .score-card {
-  display: flex; align-items: center; gap: 32px; padding: 28px 32px; border-radius: var(--md-sys-shape-corner-extra-extra-large);
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: 24px 40px;
+  padding: 28px 32px; border-radius: var(--md-sys-shape-corner-extra-extra-large);
   background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); position: relative; overflow: hidden;
 }
 .score-card::after {
@@ -387,6 +388,35 @@ h3 { font: var(--md-sys-typescale-title-medium); letter-spacing: var(--md-sys-ty
   background: color-mix(in srgb, var(--md-sys-color-on-primary-container) 10%, transparent); clip-path: var(--md-sys-shape-cookie-9);
   font: var(--md-sys-typescale-emphasized-display-small);
 }
+/* VALEXIA score : note, niveau, recommandation, puis une barre par thème */
+.score-main { display: flex; align-items: center; gap: 28px; position: relative; z-index: 1; min-width: 0; }
+.score-shape { grid-template-rows: auto auto; align-content: center; gap: 0; }
+.score-number { font: var(--md-sys-typescale-emphasized-display-medium); font-variant-numeric: tabular-nums; line-height: 1; }
+.score-max { font: var(--md-sys-typescale-label-medium); opacity: .75; }
+.score-class { height: 32px; }
+.score-card p.score-reco { display: inline-flex; align-items: center; gap: 6px; font: var(--md-sys-typescale-title-medium); }
+.score-card p.score-meta { font: var(--md-sys-typescale-body-small); opacity: .85; }
+.score-card p.score-cap {
+  display: flex; align-items: flex-start; gap: 6px; padding: 8px 12px; border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); font: var(--md-sys-typescale-body-small);
+}
+.score-good .score-shape { background: var(--md-custom-color-success-container); color: var(--md-custom-color-on-success-container); }
+.score-medium .score-shape { background: var(--md-custom-color-warning-container); color: var(--md-custom-color-on-warning-container); }
+.score-bad .score-shape { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
+.score-families { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; position: relative; z-index: 1; min-width: 0; }
+.score-family {
+  width: 100%; display: grid; grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) 2.5rem; align-items: center; gap: 12px;
+  padding: 4px 8px; border: 0; border-radius: var(--md-sys-shape-corner-small); background: none; color: inherit; cursor: pointer; text-align: left;
+  font: var(--md-sys-typescale-label-large);
+}
+.score-family:hover, .score-family:focus-visible { background: color-mix(in srgb, var(--md-sys-color-on-primary-container) 8%, transparent); }
+.score-family-name { display: flex; align-items: baseline; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.score-family-weight { font: var(--md-sys-typescale-label-small); opacity: .7; }
+.score-family { padding-block: 6px; }
+.score-bar { height: 8px; border-radius: var(--md-sys-shape-corner-full); background: color-mix(in srgb, var(--md-sys-color-on-primary-container) 14%, transparent); overflow: hidden; }
+.score-bar span { display: block; height: 100%; border-radius: inherit; background: var(--md-sys-color-primary); }
+.score-family-note { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) { .score-card { grid-template-columns: minmax(0, 1fr); } }
 
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(176px, 1fr)); gap: 8px; }
 .kpi { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px 20px; border-radius: var(--md-sys-shape-corner-large); background: var(--md-sys-color-surface-container-low); }
@@ -609,7 +639,8 @@ table.data { width: 100%; border-collapse: collapse; font: var(--md-sys-typescal
   }
   .nav-open .sidebar { translate: 0 0; box-shadow: var(--md-sys-elevation-level1); }
   .nav-open .nav-scrim { display: block; position: fixed; inset: 0; z-index: 44; background: color-mix(in srgb, var(--md-sys-color-scrim) 32%, transparent); }
-  .score-card { flex-direction: column; align-items: flex-start; gap: 16px; padding: 24px; }
+  .score-card { padding: 24px; }
+  .score-main { flex-direction: column; align-items: flex-start; gap: 16px; }
   .score-shape { width: 80px; height: 80px; }
   .sheet { border-radius: 0; }
   .sig th { white-space: normal; }

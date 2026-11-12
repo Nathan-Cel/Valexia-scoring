@@ -10,6 +10,7 @@ from module_ratios.glossaire import DEFINITIONS, FAMILLES, SEUILS, UNITES, appre
 from module_ratios.liasse import _cloture_precedente
 from module_ratios.model import Datum
 from module_ratios.registry import Context, MissingData, NotSignificant
+from module_score import calculer_score
 
 # Paramètres saisis par l'utilisateur (absents des liasses)
 USER_PARAMS = {
@@ -219,6 +220,7 @@ def _exercise_view(ex_row: dict, precedent: dict | None, params: dict) -> dict:
 
     treso, cbc = _safe(ctx, "TRESO"), _safe(ctx, "CBC")
     return {
+        "score": _score_view(resultats),
         "id": ex_row["id"],
         "exercice": bilan["exercice"],
         "date_cloture": bilan["date_cloture"],
@@ -245,6 +247,25 @@ def _exercise_view(ex_row: dict, precedent: dict | None, params: dict) -> dict:
         "values": values,
         "overrides": overrides,
         "liasse": {k: bilan[k] for k in ("actif", "passif", "compte_resultat", "annexes")},
+    }
+
+
+def _score_view(resultats: dict) -> dict:
+    """VALEXIA score de l'exercice (module_score) : note, niveau, recommandation et note de chaque famille."""
+    s = calculer_score(resultats)
+    return {
+        "score": s.score,
+        "classe": s.classe,
+        "appreciation": s.appreciation,
+        "recommandation": s.recommandation,
+        "confiance": s.confiance,
+        "indicatif": s.indicatif,
+        "score_avant_plafond": s.score_avant_plafond,
+        "plafonds": s.plafonds_appliques,
+        "note_prix": s.note_prix,
+        "version": s.version,
+        "familles": [{"id": f"R{f.numero:02d}", "nom": f.nom, "poids": f.poids, "note": f.note,
+                      "ratios_notes": f.ratios_notes, "ratios_notables": f.ratios_notables} for f in s.familles],
     }
 
 

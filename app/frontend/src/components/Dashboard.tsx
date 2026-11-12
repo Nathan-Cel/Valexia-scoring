@@ -3,7 +3,7 @@
 //   2. Famille : les ratios de la famille en liste, avec son graphique
 //   3. Détail d'un ratio (feuille latérale) : calcul décomposé jusqu'à la liasse
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react'
-import { api, ApiError, type Company, type Exercise, type Family, type Glossary, type ParamKey, type RatioMeta } from '../api'
+import { api, ApiError, type Company, type Exercise, type Family, type Glossary, type ParamKey, type Rating, type RatioMeta, type ScoreClass, type ValexiaScore } from '../api'
 import { dateFr, euros, eurosCompact, formatDelta, formatRatio, siretFr } from '../format'
 import { EvolutionChart, SigChart, StructureChart } from './Charts'
 import { GlossaryProvider, Term, TermInfo } from './Glossary'
@@ -176,14 +176,7 @@ function Synthese({ company, exercise, families, onFamily, onFill }: {
 
   return (
     <div className="synthese">
-      <section className="score-card" aria-label="VALEXIA Score">
-        <div className="score-shape" aria-hidden="true"><span>—</span></div>
-        <div className="score-text">
-          <span className="assist-chip"><Icon name="lock" size={18} />Bientôt disponible</span>
-          <h2>VALEXIA Score</h2>
-          <p>Le score global et la recommandation d’acquisition s’afficheront ici. Les indicateurs ci-dessous sont déjà calculés.</p>
-        </div>
-      </section>
+      <ScoreCard score={exercise.score} families={families} onFamily={onFamily} />
 
       <section className="kpis" aria-label="Chiffres clés">
         {KPIS.map((k) => {
@@ -211,6 +204,58 @@ function Synthese({ company, exercise, families, onFamily, onFill }: {
         {families.map((f) => <FamilyTile key={f.id} family={f} company={company} exercise={exercise} onOpen={() => onFamily(f.id)} onFill={onFill} />)}
       </div>
     </div>
+  )
+}
+
+// Niveau A-E -> ton de l'appréciation (mêmes couleurs que les ratios : jamais la couleur seule)
+const CLASS_TONE: Record<ScoreClass, Rating> = { A: 'good', B: 'good', C: 'medium', D: 'bad', E: 'bad' }
+const noteText = (n: number) => n.toFixed(1).replace('.', ',').replace(',0', '')
+
+function ScoreCard({ score, families, onFamily }: { score: ValexiaScore; families: Family[]; onFamily: (id: string) => void }) {
+  const tone = score.classe ? CLASS_TONE[score.classe] : null
+  const titles = Object.fromEntries(families.map((f) => [f.id, f.title]))
+
+  return (
+    <section className={`score-card ${tone ? `score-${tone}` : ''}`} aria-label="VALEXIA Score">
+      <div className="score-main">
+        <div className="score-shape" aria-hidden="true">
+          <span className="score-number">{score.score == null ? '—' : Math.round(score.score)}</span>
+          <span className="score-max">/ 100</span>
+        </div>
+        <div className="score-text">
+          <span className="assist-chip" title={`Paramètres ${score.version}`}><Icon name="science" size={18} />Provisoire · en attente de validation</span>
+          <h2>VALEXIA Score</h2>
+          {score.classe && tone ? (
+            <span className={`rating rating-${tone} score-class`}>
+              <Icon name={RATING[tone].icon} size={18} fill />Niveau {score.classe} · {score.appreciation}
+            </span>
+          ) : <p>Score impossible : trop peu de ratios calculés.</p>}
+          <p className="score-reco"><Icon name="gavel" size={18} />{score.recommandation}</p>
+          <p className="score-meta">
+            Indice de confiance {Math.round(score.confiance * 100)} %
+            {score.note_prix != null && <> · note de prix {Math.round(score.note_prix)} / 100</>}
+          </p>
+          {score.plafonds.length > 0 && (
+            <p className="score-cap"><Icon name="warning" size={18} fill />
+              Score plafonné{score.score_avant_plafond != null && <> (sans garde-fou : {noteText(score.score_avant_plafond)})</>} : {score.plafonds.join(' ; ')}.
+            </p>
+          )}
+        </div>
+      </div>
+
+      <ul className="score-families" aria-label="Note par thème">
+        {score.familles.map((f) => (
+          <li key={f.id}>
+            <button type="button" className="score-family" onClick={() => onFamily(f.id)}
+              title={`${f.ratios_notes} ratio${f.ratios_notes > 1 ? 's' : ''} noté${f.ratios_notes > 1 ? 's' : ''} sur ${f.ratios_notables} · poids ${f.poids} / 100`}>
+              <span className="score-family-name">{titles[f.id] ?? f.nom}<span className="score-family-weight">poids {f.poids}</span></span>
+              <span className="score-bar" aria-hidden="true"><span style={{ width: `${f.note ?? 0}%` }} /></span>
+              <span className="score-family-note">{f.note == null ? 'n. c.' : Math.round(f.note)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
