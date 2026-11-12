@@ -199,6 +199,13 @@ def find_form_page(pages, form):
     raise ValueError(f"Form {form} not found")
 
 
+def form_page_or_none(pages, form):
+    try:
+        return find_form_page(pages, form)
+    except ValueError:
+        return None
+
+
 def numbers_after(words, code, codes):
     """Numbers on the same row as `code`, right of it and before the next code: [(x_max, value)]."""
     # Rightmost occurrence: a code can also appear as a word in a label (e.g. "DE").
@@ -221,8 +228,9 @@ def numbers_after(words, code, codes):
 
 
 def first_value(words, code, codes):
+    """Value of `code`'s row: 0 if the cell is blank, None if the code isn't on the page."""
     if not any(w[3] == code for w in words):
-        return 0
+        return None
     numbers = numbers_after(words, code, codes)
     return numbers[0][1] if numbers else 0
 
@@ -237,7 +245,10 @@ def extract_actif(words):
         if amort_code is None:
             actif[brut_code] = {"label": label, "brut": brut, "amort": 0, "net": brut}
             continue
-        numbers = numbers_after(words, amort_code, codes) if any(w[3] == amort_code for w in words) else []
+        if not any(w[3] == amort_code for w in words):
+            actif[brut_code] = {"label": label, "brut": brut, "amort": None, "net": None}
+            continue
+        numbers = numbers_after(words, amort_code, codes)
         amort = next((v for x_max, v in numbers if x_max <= net_header_end), 0)
         net = next((v for x_max, v in numbers if x_max > net_header_end), 0)
         actif[brut_code] = {"label": label, "brut": brut, "amort": amort, "net": net}
@@ -278,21 +289,30 @@ def extract_metadata(words):
 
 
 def extract_bilan(pdf_path):
+    """Missing forms are listed in "formulaires_manquants" and their values are None."""
     pages = read_pages(pdf_path)
-    actif_page = find_form_page(pages, 2050)
+    forms = {str(form): form_page_or_none(pages, form) for form in (2050, 2051, 2052, 2053, *ANNEXES)}
+    actif_page = forms["2050"]
+    if actif_page:
+        metadata, actif = extract_metadata(actif_page), extract_actif(actif_page)
+    else:
+        metadata = dict.fromkeys(("entreprise", "siret", "date_cloture", "exercice", "duree_mois"))
+        actif = {code: {"label": label, "brut": None, "amort": None, "net": None} for code, (_, label) in ACTIF.items()}
+    # A missing page is read as an empty one: every code comes out as None.
     return {
         "fichier": pdf_path,
-        **extract_metadata(actif_page),
-        "actif": extract_actif(actif_page),
-        "passif": extract_simple(find_form_page(pages, 2051), PASSIF),
+        **metadata,
+        "formulaires_manquants": [form for form, words in forms.items() if words is None],
+        "actif": actif,
+        "passif": extract_simple(forms["2051"] or [], PASSIF),
         "compte_resultat": {
-            **extract_simple(find_form_page(pages, 2052), COMPTE_RESULTAT),
-            **extract_simple(find_form_page(pages, 2053), COMPTE_RESULTAT_SUITE),
+            **extract_simple(forms["2052"] or [], COMPTE_RESULTAT),
+            **extract_simple(forms["2053"] or [], COMPTE_RESULTAT_SUITE),
         },
         "annexes": {
             code: value
             for form, codes in ANNEXES.items()
-            for code, value in extract_simple(find_form_page(pages, form), codes).items()
+            for code, value in extract_simple(forms[form] or [], codes).items()
         },
     }
 
@@ -300,7 +320,7 @@ def extract_bilan(pdf_path):
 def extract_folder(folder):
     """Extract every PDF of `folder`, sorted by company then closing date."""
     pdfs = sorted(os.path.join(folder, f) for f in os.listdir(folder) if f.lower().endswith(".pdf"))
-    return sorted((extract_bilan(pdf) for pdf in pdfs), key=lambda b: (b["siret"], b["date_cloture"] or ""))
+    return sorted((extract_bilan(pdf) for pdf in pdfs), key=lambda b: (b["siret"] or "", b["date_cloture"] or ""))
 
 
 if __name__ == "__main__":
