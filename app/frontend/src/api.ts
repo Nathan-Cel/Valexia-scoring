@@ -136,6 +136,23 @@ export interface ValexiaScore {
   version: string
   familles: FamilyScore[]
   notes_p1: NoteP1[]
+  completude: number
+  confiance_detail: ConfidenceDetail
+}
+
+export type ConfidenceDimension = 'completude' | 'fiabilite' | 'coherence' | 'actualite'
+
+/** Confidence Score à 4 dimensions (module_score/confiance.py). */
+export interface ConfidenceDetail {
+  score: number
+  niveau: 'elevee' | 'satisfaisante' | 'indicative' | 'insuffisante'
+  libelle: string
+  dimensions: Record<ConfidenceDimension, number>
+  poids: Record<ConfidenceDimension, number>
+  controles: { id: string; libelle: string; statut: 'ok' | 'echec' | 'non_verifiable'; detail: string; bloquant: boolean }[]
+  bloquants: string[]
+  remarques: string[]
+  version: string
 }
 
 export interface Exercise {

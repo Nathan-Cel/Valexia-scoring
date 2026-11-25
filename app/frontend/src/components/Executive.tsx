@@ -1,6 +1,6 @@
 // Executive Summary : la lecture en une page du dernier exercice (tendance, confiance, chiffres clés sur 3 ans,
 // forces, risques et prochaines vérifications). Les règles sont calculées par le serveur et restent provisoires.
-import type { Company, ExecutiveSummary, KpiKey, NoteP1, TrendLevel } from '../api'
+import type { Company, ConfidenceDimension, ConfidenceDetail, ExecutiveSummary, KpiKey, NoteP1, TrendLevel } from '../api'
 import { eurosCompact, euros, formatDelta, formatRatio } from '../format'
 import { Term } from './Glossary'
 import { Icon } from './ui'
@@ -25,6 +25,44 @@ const ROWS: { key: KpiKey | 'EBE_RETRAITE'; label: string; term?: string; up: bo
   { key: 'DETTE_NETTE', label: 'Dette nette', up: false },
   { key: 'CP', label: 'Capitaux propres', up: true },
 ]
+
+const DIMENSIONS: Record<ConfidenceDimension, { label: string; help: string }> = {
+  completude: { label: 'Complétude', help: 'Part des ratios réellement calculés' },
+  fiabilite: { label: 'Fiabilité de l’extraction', help: 'Part des données lues dans le PDF (ni absentes, ni saisies à la main)' },
+  coherence: { label: 'Cohérence comptable', help: 'Part des contrôles comptables réussis' },
+  actualite: { label: 'Actualité', help: 'Nombre d’exercices (3 attendus), durée de 12 mois, ancienneté des comptes' },
+}
+const CONTROL_ICON = { ok: 'check_circle', echec: 'cancel', non_verifiable: 'help' } as const
+
+/** Confidence Score : note globale, niveau, les 4 dimensions et les contrôles comptables. */
+function ConfidenceCard({ detail, conf, nb }: { detail: ConfidenceDetail; conf: number; nb: number }) {
+  const tone = detail.bloquants.length || detail.niveau === 'insuffisante' ? 'exec-bad'
+    : detail.niveau === 'indicative' ? 'exec-medium' : ''
+  return (
+    <div className={`exec-card exec-conf ${tone}`}>
+      <span className="exec-kicker">Confidence Score</span>
+      <strong className="exec-big">{conf} %</strong>
+      <span className="exec-sub">{detail.libelle} · {nb} exercice{nb > 1 ? 's' : ''}{nb < 3 && ' sur 3 attendus'}</span>
+      <ul className="conf-dims">
+        {(Object.keys(DIMENSIONS) as ConfidenceDimension[]).map((k) => (
+          <li key={k} title={DIMENSIONS[k].help}>
+            <span className="conf-dim-label">{DIMENSIONS[k].label}<small>{detail.poids[k]} %</small></span>
+            <span className="exec-meter" aria-hidden="true"><span style={{ width: `${detail.dimensions[k] * 100}%` }} /></span>
+            <span className="conf-dim-value">{Math.round(detail.dimensions[k] * 100)}</span>
+          </li>
+        ))}
+      </ul>
+      <ul className="conf-controls" aria-label="Contrôles comptables">
+        {detail.controles.map((c) => (
+          <li key={c.id} className={`conf-${c.statut}`} title={c.detail}>
+            <Icon name={CONTROL_ICON[c.statut]} size={16} fill={c.statut !== 'non_verifiable'} />{c.libelle}
+          </li>
+        ))}
+      </ul>
+      {detail.bloquants.map((b) => <p key={b} className="exec-rupture"><Icon name="block" size={18} fill />{b}</p>)}
+    </div>
+  )
+}
 
 const pts = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(1).replace('.', ',')} pts`
 
@@ -81,16 +119,8 @@ export function Executive({ company, resume }: { company: Company; resume: Execu
           )}
         </div>
 
-        <div className={`exec-card exec-conf ${resume.indicatif ? 'exec-medium' : ''}`}>
-          <span className="exec-kicker">Indice de confiance</span>
-          <strong className="exec-big">{conf} %</strong>
-          <span className="exec-meter" aria-hidden="true"><span style={{ width: `${conf}%` }} /></span>
-          <span className="exec-sub">
-            {resume.nb_exercices} exercice{resume.nb_exercices > 1 ? 's' : ''} analysé{resume.nb_exercices > 1 ? 's' : ''}
-            {resume.nb_exercices < 3 && ' sur les 3 attendus'}
-            {resume.indicatif && ' · score indicatif'}
-          </span>
-        </div>
+        <ConfidenceCard detail={company.exercises[company.exercises.length - 1].score.confiance_detail} conf={conf}
+          nb={resume.nb_exercices} />
       </div>
 
       <div className="table-wrap card">
