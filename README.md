@@ -82,6 +82,18 @@ resultats = calculer_tout(donnees_depuis_liasse(bilan, precedent), params={"PRIX
 Les tests unitaires n'ont besoin ni de PDF ni de `pdftotext` : ils utilisent une entreprise fictive aux montants
 ronds (`tests/conftest.py`) dont chaque ratio a été recalculé à la main.
 
+Les tests d'intégration (`tests/test_integration_entreprise_a.py`, SCRUM-78) font tourner toute la chaîne sur les PDF
+ENTREPRISE-A : extraction, N-1, 66 ratios et score. Ils comparent l'extraction à des montants relevés à l'œil sur le PDF
+et les ratios aux CSV de `output/`. Ils ont besoin de poppler ; sans lui, ils sont ignorés (`skipped`).
+
+```bash
+.venv/bin/python -m pytest -m integration       # seulement les tests d'intégration
+```
+
+Sous Windows, installer poppler depuis [poppler-windows](https://github.com/oschwartz10612/poppler-windows/releases)
+et ajouter son dossier `Libraryin` au PATH. Le `pdftotext` fourni avec Git (xpdf) ne connaît pas `-bbox` : dans
+Git Bash, le dossier de poppler doit passer avant `/mingw64/bin`.
+
 ## Fonctionnement
 
 - **Extraction** : chaque ligne des formulaires de la liasse a un code fixe (ex. `FL` = chiffre d'affaires net), donc
@@ -98,6 +110,6 @@ ronds (`tests/conftest.py`) dont chaque ratio a été recalculé à la main.
 - [x] Calcul des 66 ratios, données N-1 multi-exercices
 - [x] Extraction des annexes 2054 / 2057 / 2058-C / 2059-E (investissements, échéances, dividendes, effectif)
 - [x] Interface locale (`app/`)
-- [x] Tests unitaires (SCRUM-77)
+- [x] Tests unitaires (SCRUM-77) et tests d'intégration sur les PDF ENTREPRISE-A (SCRUM-78)
 - [x] Extraction du régime simplifié 2033-A / B / C / E (tests unitaires sur des données simulées ; pas encore de PDF 2033 réel avec couche texte ; pas encore dans l'interface)
 - [ ] VALEXIA score et recommandation finale
