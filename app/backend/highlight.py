@@ -37,7 +37,7 @@ class HighlightError(Exception):
 def lire_page(pdf_path: str, page: int) -> tuple[float, float, list[tuple[float, float, float, float, str]]]:
     """(largeur, hauteur, mots) d'une page (1-based) ; chaque mot : (x0, y0, x1, y1, texte)."""
     out = subprocess.run(["pdftotext", "-bbox", "-f", str(page), "-l", str(page), pdf_path, "-"],
-                         capture_output=True, text=True, check=True).stdout
+                         capture_output=True, text=True, encoding="utf-8", check=True).stdout
     m = PAGE_RE.search(out)
     if not m:
         raise HighlightError(f"Page {page} introuvable dans le PDF.")
