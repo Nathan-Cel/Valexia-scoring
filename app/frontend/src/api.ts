@@ -123,38 +123,6 @@ export interface ValexiaScore {
   note_prix: number | null
   version: string
   familles: FamilyScore[]
-  detail: ScoreDetail
-}
-
-/** Ce qui sert au calcul du score : de quoi réécrire la formule avec les vrais chiffres. */
-export interface ScoreDetail {
-  poids_priorite: Record<'P1' | 'P2' | 'P3', number>
-  ratios: ScoreRatio[]
-  famille_prix: string
-  plafonds: ScoreCap[]
-  classes: { min: number; classe: ScoreClass; appreciation: string }[]
-  seuil_confiance: number
-  seuil_prix: number
-}
-
-export interface ScoreRatio {
-  id: string
-  nom: string
-  famille: string
-  priorite: 'P1' | 'P2' | 'P3'
-  poids: number
-  valeur: number | null
-  note: number | null
-  statut: string
-  bornes: [number, number] | 'signe'
-  unite: Unit
-}
-
-export interface ScoreCap {
-  regle: string
-  plafond: number
-  actif: boolean
-  conditions: { ratio: string; nom: string; op: string; seuil: number; unite: Unit; valeur: number | null }[]
 }
 
 export interface Exercise {

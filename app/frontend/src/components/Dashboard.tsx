@@ -9,7 +9,6 @@ import { EvolutionChart, SigChart, StructureChart } from './Charts'
 import { GlossaryProvider, Term, TermInfo } from './Glossary'
 import { OverridesCard } from './Missing'
 import { RatioList, RatioSheet, sortRatios, trendOf, TrendText } from './Ratios'
-import { ScoreFormula } from './ScoreFormula'
 import { DropZone } from './Upload'
 import { Banner, Button, ButtonGroup, FilterChip, Icon, IconButton, RATING, RatingChip, Tabs } from './ui'
 
@@ -225,7 +224,6 @@ function ScoreCard({ company, viewed, families, onFamily }: {
   const before = history.length > 1 && history[history.length - 1].id === latest.id ? history[history.length - 2] : null
   const delta = before && score.score != null ? score.score - before.score.score! : null
   // thème qui a le plus bougé dans le sens du score, pour expliquer la variation
-  const [showFormula, setShowFormula] = useState(false)
   const driver = before && delta != null && Math.abs(delta) >= 1
     ? score.familles
       .map((f) => ({ f, d: f.note != null ? f.note - (before.score.familles.find((g) => g.id === f.id)?.note ?? f.note) : 0 }))
@@ -235,11 +233,10 @@ function ScoreCard({ company, viewed, families, onFamily }: {
   return (
     <section className={`score-card ${tone ? `score-${tone}` : ''}`} aria-label="VALEXIA Score">
       <div className="score-main">
-        <button type="button" className="score-shape" onClick={() => setShowFormula(true)}
-          aria-label="Voir le calcul du VALEXIA Score" title="Voir le calcul du score">
+        <div className="score-shape" aria-hidden="true">
           <span className="score-number">{score.score == null ? '—' : Math.round(score.score)}</span>
           <span className="score-max">/ 100</span>
-        </button>
+        </div>
         <div className="score-text">
           <span className="assist-chip" title={`Paramètres ${score.version}`}><Icon name="science" size={18} />Provisoire · en attente de validation</span>
           <h2>VALEXIA Score <span className="score-year">exercice {latest.exercice}</span></h2>
@@ -249,7 +246,6 @@ function ScoreCard({ company, viewed, families, onFamily }: {
             </span>
           ) : <p>Score impossible : trop peu de ratios calculés.</p>}
           <p className="score-reco"><Icon name="gavel" size={18} />{score.recommandation}</p>
-          <Button variant="tonal" icon="function" className="score-formula-btn" onClick={() => setShowFormula(true)}>Voir le calcul</Button>
           <p className="score-meta">
             Indice de confiance {Math.round(score.confiance * 100)} %
             {score.note_prix != null && <> · note de prix {Math.round(score.note_prix)} / 100</>}
@@ -287,8 +283,6 @@ function ScoreCard({ company, viewed, families, onFamily }: {
           )}
         </div>
       </div>
-
-      {showFormula && <ScoreFormula exercise={latest} families={families} onClose={() => setShowFormula(false)} />}
 
       <ul className="score-families" aria-label="Note par thème">
         {score.familles.map((f) => (
