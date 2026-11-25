@@ -1,0 +1,332 @@
+// Client de l'API locale : types et appels, avec des messages d'erreur lisibles par l'utilisateur.
+
+export type Unit = 'pct' | 'x' | 'days' | 'eur' | 'months'
+export type Status = 'ok' | 'missing' | 'not_significant'
+export type Rating = 'good' | 'medium' | 'bad'
+export type ParamKey = 'PRIX' | 'WACC' | 'FCF_PREV'
+
+export interface CompanySummary {
+  id: number
+  siret: string
+  name: string
+  exercices: number[]
+}
+
+export interface RatioMeta {
+  id: string
+  name: string
+  family: string
+  formula: string
+  unit: Unit
+  sense: 'up' | 'down' | 'neutral'
+  priority: 'P1' | 'P2' | 'P3'
+  benchmark: string | null
+  source: string
+  requested: boolean
+  famille: string
+  seuils: [number, number] | null
+}
+
+export type TermUnit = Unit | 'count' | 'number' | 'eur_list'
+
+export interface Term {
+  key: string
+  label: string
+  kind: 'donnee' | 'agregat' | 'parametre' | 'ratio'
+  definition: string | null
+  unit: TermUnit
+  formula?: string
+  liasse?: string
+  saisissable?: boolean
+}
+
+export interface Family {
+  id: string
+  title: string
+  question: string
+  headline: string
+  name: string
+}
+
+export interface Glossary {
+  terms: Record<string, Term>
+  families: Family[]
+}
+
+export interface ValueSource {
+  value: number | number[] | null
+  code?: string | null
+  document?: string | null
+  note?: string | null
+  page?: number
+  pdf_exercise?: number
+}
+
+export interface RatioInput {
+  key: string
+  label: string
+  value: number | number[] | null
+  code?: string
+  document?: string
+  note?: string
+}
+
+export interface RatioValue {
+  status: Status
+  value: number | null
+  message: string | null
+  missing_key: string | null
+  missing_label: string | null
+  saisissable: boolean
+  saisie: 'parametre' | 'donnee' | null
+  rating: Rating | null
+  inputs: RatioInput[]
+  version: string
+}
+
+export interface Note {
+  level: 'error' | 'warning' | 'info'
+  code: string
+  message: string
+}
+
+export interface Segment {
+  label: string
+  value: number
+}
+
+export interface LiasseLine {
+  label: string
+  valeur?: number | null
+  brut?: number
+  amort?: number
+  net?: number
+  page?: number | null
+}
+
+export interface OverrideChange {
+  key: string
+  ancienne: number | null
+  nouvelle: number | null
+  motif: string | null
+  created_at: string
+}
+
+export type ScoreClass = 'A' | 'B' | 'C' | 'D' | 'E'
+
+export interface FamilyScore {
+  id: string
+  nom: string
+  poids: number
+  note: number | null
+  ratios_notes: number
+  ratios_notables: number
+}
+
+export interface ValexiaScore {
+  score: number | null
+  classe: ScoreClass | null
+  appreciation: string | null
+  recommandation: string
+  confiance: number
+  indicatif: boolean
+  score_avant_plafond: number | null
+  plafonds: string[]
+  note_prix: number | null
+  version: string
+  familles: FamilyScore[]
+  notes_p1: NoteP1[]
+}
+
+export interface Exercise {
+  score: ValexiaScore
+  id: number
+  exercice: number
+  date_cloture: string
+  duree_mois: number | null
+  fichier: string
+  n1_id: number | null
+  notes: Note[]
+  counts: Record<Status, number>
+  kpis: Record<KpiKey, number | null>
+  sig: { key: string; label: string; value: number | null }[]
+  structure: { actif: Segment[]; passif: Segment[]; total_actif: number; total_passif: number }
+  ratios: Record<string, RatioValue>
+  values: Record<string, ValueSource>
+  overrides: Record<string, number>
+  overrides_history: OverrideChange[]
+  pages: Record<string, number | null>
+  limites: { niveau: 'error' | 'warning' | 'info'; texte: string }[]
+  liasse: Record<'actif' | 'passif' | 'compte_resultat' | 'annexes', Record<string, LiasseLine>>
+}
+
+export interface Params {
+  PRIX: number | null
+  WACC: number | null
+  FCF_PREV: number[] | null
+}
+
+export interface Company {
+  id: number
+  name: string
+  siret: string
+  params: Params
+  catalog: RatioMeta[]
+  exercises: Exercise[]
+  resume: ExecutiveSummary | null
+}
+
+export type KpiKey = 'CA' | 'EBE' | 'RN' | 'TRESO_NETTE' | 'CP' | 'CAF' | 'FCF' | 'DETTE_NETTE'
+
+export interface NoteP1 { id: string; nom: string; famille: string; note: number; valeur: number | null }
+
+export type TrendLevel = 'amelioration_forte' | 'amelioration' | 'stable' | 'degradation' | 'degradation_forte'
+
+/** Executive Summary du dernier exercice (règles provisoires, calculées par le serveur). */
+export interface ExecutiveSummary {
+  exercice: number
+  nb_exercices: number
+  scores: { exercice: number; score: number | null; classe: ScoreClass | null }[]
+  tendance: {
+    depuis: number
+    delta: number | null
+    niveau: TrendLevel | null
+    signaux: { key: KpiKey; label: string; sens: 'hausse' | 'baisse'; qualite: 'good' | 'bad'; avant: number; apres: number }[]
+    ruptures: string[]
+  } | null
+  confiance: number
+  indicatif: boolean
+  forces: NoteP1[]
+  risques: ({ type: 'garde-fou'; texte: string } | ({ type: 'ratio' } & NoteP1))[]
+  verifications: { texte: string; source: string }[]
+  seuils: { tendance: [number, number]; force: number; risque: number }
+}
+
+export interface UploadResult {
+  filename: string
+  status: 'ok' | 'error' | 'doublon'
+  code?: string
+  message?: string
+  company_id?: number
+  entreprise?: string
+  siret?: string
+  exercice?: number
+  created?: boolean
+  replaced?: boolean
+  notes?: Note[]
+}
+
+export interface LocateCandidate {
+  page: number
+  position: 'haut' | 'milieu' | 'bas'
+  texte: string
+  score: number
+  intitule: string
+  montants: number[]
+}
+
+export interface LocateResult {
+  key: string
+  n1: boolean
+  recherche: string[]
+  hors_bilan: string | null
+  composition: string[]
+  fichier: string
+  candidats: LocateCandidate[]
+}
+
+export class ApiError extends Error {
+  status: number // 0 : serveur injoignable
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(path, init)
+  } catch {
+    throw new ApiError('Serveur VALEXIA injoignable. Vérifiez que l’application est lancée (app/run.sh).', 0)
+  }
+  let body: unknown = null
+  try {
+    body = await response.json()
+  } catch {
+    // réponse non JSON (proxy, serveur arrêté pendant la requête...)
+  }
+  if (!response.ok) {
+    const detail = (body as { detail?: unknown } | null)?.detail
+    let message = `Erreur ${response.status}.`
+    if (typeof detail === 'string') message = detail
+    else if (Array.isArray(detail)) message = 'Données invalides : ' + detail.map((d) => d?.msg ?? '').join(' ; ')
+    else if (response.status >= 500) message = 'Serveur VALEXIA injoignable ou en erreur.'
+    throw new ApiError(message, response.status >= 502 ? 0 : response.status)
+  }
+  return body as T
+}
+
+const json = (method: string, body?: unknown): RequestInit => ({
+  method,
+  headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+  body: body === undefined ? undefined : JSON.stringify(body),
+})
+
+/** Donnée (ou ligne de liasse) à montrer surlignée dans son PDF. */
+export interface PdfTarget {
+  exerciseId: number
+  key?: string
+  section?: string
+  code?: string
+  column?: string
+  title: string
+}
+
+export interface HighlightBox { x0: number; y0: number; x1: number; y1: number; kind: 'value' | 'label' | 'code'; code: string }
+
+export interface HighlightResult {
+  page: number
+  width: number
+  height: number
+  boxes: HighlightBox[]
+  codes: { code: string; label: string | null; value: number | null }[]
+  form: string | null
+  fichier: string
+  exercice: number | null
+}
+
+export const MAX_PDF_BYTES = 30 * 1024 * 1024
+
+export const api = {
+  glossary: () => request<Glossary>('/api/glossaire'),
+  health: () => request<{ ok: boolean; pdftotext: boolean }>('/api/health'),
+  companies: () => request<CompanySummary[]>('/api/companies'),
+  company: (id: number) => request<Company>(`/api/companies/${id}`),
+  patchCompany: (id: number, body: { name?: string; params?: Params }) =>
+    request<Company>(`/api/companies/${id}`, json('PATCH', body)),
+  deleteCompany: (id: number) => request(`/api/companies/${id}`, json('DELETE')),
+  restoreCompany: (id: number) => request(`/api/companies/${id}/restore`, json('POST')),
+  deleteExercise: (id: number) => request(`/api/exercises/${id}`, json('DELETE')),
+  restoreExercise: (id: number) => request(`/api/exercises/${id}/restore`, json('POST')),
+  upload: (files: File[], companyId: number | null, replace = false) => {
+    const form = new FormData()
+    files.forEach((f) => form.append('files', f))
+    if (companyId !== null) form.append('company_id', String(companyId))
+    if (replace) form.append('replace', 'true')
+    return request<{ results: UploadResult[] }>('/api/upload', { method: 'POST', body: form })
+  },
+  locate: (exerciseId: number, key: string) =>
+    request<LocateResult>(`/api/exercises/${exerciseId}/locate?key=${encodeURIComponent(key)}`),
+  setOverride: (exerciseId: number, key: string, value: number | null, motif?: string) =>
+    request<Company>(`/api/exercises/${exerciseId}/overrides`, json('PATCH', { key, value, motif: motif || null })),
+  highlight: (t: PdfTarget) => {
+    const q = new URLSearchParams()
+    for (const k of ['key', 'section', 'code', 'column'] as const) if (t[k]) q.set(k, t[k]!)
+    return request<HighlightResult>(`/api/exercises/${t.exerciseId}/highlight?${q}`)
+  },
+  pageImageUrl: (exerciseId: number, page: number) => `/api/exercises/${exerciseId}/pages/${page}.png`,
+  pdfUrl: (exerciseId: number, page?: number) => `/api/exercises/${exerciseId}/pdf` + (page ? `#page=${page}` : ''),
+  csvUrl: (companyId: number, exerciseId?: number) =>
+    `/api/companies/${companyId}/export.csv` + (exerciseId ? `?exercise_id=${exerciseId}` : ''),
+}

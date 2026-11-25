@@ -1,0 +1,359 @@
+"""API locale VALEXIA.
+
+Lancement : app/run.sh (ou `uvicorn app.backend.main:app` depuis la racine du dépôt).
+"""
+from __future__ import annotations
+
+import csv
+import io
+import logging
+import math
+import subprocess
+import sys
+import uuid
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile  # noqa: E402
+from fastapi.responses import FileResponse, JSONResponse, Response  # noqa: E402
+from fastapi.staticfiles import StaticFiles  # noqa: E402
+from pydantic import BaseModel  # noqa: E402
+
+from module_ratios import FIELDS  # noqa: E402
+
+from . import analysis, highlight, locate, store  # noqa: E402
+
+log = logging.getLogger("valexia")
+MAX_PDF_BYTES = 30 * 1024 * 1024
+DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    store.init()
+    _backfill_pages()
+    yield
+
+
+def _backfill_pages() -> None:
+    """Ajoute le numéro de page aux bilans importés avant la traçabilité, à partir des PDF stockés."""
+    for row in store.exercises_without_pages():
+        path = store.PDF_DIR / row["pdf_file"]
+        if not path.is_file():
+            continue
+        try:
+            store.set_bilan(row["id"], analysis.ajouter_pages(row["bilan"], str(path)))
+        except Exception:  # PDF illisible ou pdftotext absent : la page restera inconnue
+            log.warning("Pages introuvables pour l'exercice %s", row["id"], exc_info=True)
+
+
+app = FastAPI(title="VALEXIA", lifespan=lifespan)
+
+
+@app.exception_handler(Exception)
+async def unexpected_error(_: Request, exc: Exception):
+    log.exception("Erreur inattendue", exc_info=exc)
+    return JSONResponse({"detail": "Erreur interne du serveur. Consultez le terminal pour le détail."}, status_code=500)
+
+
+def _company_or_404(company_id: int) -> dict:
+    company = store.get_company(company_id)
+    if company is None:
+        raise HTTPException(404, "Cette entreprise n'existe plus.")
+    return company
+
+
+def _view(company_id: int) -> dict:
+    exercises = store.list_exercises(company_id)
+    for e in exercises:
+        e["history"] = store.overrides_history(e["id"])
+    return analysis.company_view(_company_or_404(company_id), exercises)
+
+
+@app.get("/api/health")
+def health():
+    return {"ok": True, "pdftotext": analysis.pdftotext_available()}
+
+
+@app.get("/api/glossaire")
+def glossaire():
+    return analysis.glossary()
+
+
+@app.get("/api/companies")
+def companies():
+    return store.list_companies()
+
+
+@app.get("/api/companies/{company_id}")
+def company(company_id: int):
+    return _view(company_id)
+
+
+# ---------------------------------------------------------------- dépôt de PDF
+def _import_pdf(upload: UploadFile, company_id: int | None, replace: bool) -> dict:
+    filename = Path(upload.filename or "document.pdf").name
+    result = {"filename": filename}
+
+    def error(code: str, message: str, **extra) -> dict:
+        return {**result, "status": "error", "code": code, "message": message, **extra}
+
+    content = upload.file.read(MAX_PDF_BYTES + 1)
+    if not content:
+        return error("vide", "Fichier vide.")
+    if len(content) > MAX_PDF_BYTES:
+        return error("trop_gros", f"Fichier trop volumineux (plus de {MAX_PDF_BYTES // 2**20} Mo).")
+    if b"%PDF-" not in content[:1024]:
+        return error("pas_pdf", "Ce fichier n'est pas un PDF.")
+
+    pdf_file = f"{uuid.uuid4().hex}.pdf"
+    path = store.PDF_DIR / pdf_file
+    path.write_bytes(content)
+    keep = False
+    try:
+        try:
+            bilan, notes = analysis.extraire(str(path), filename)
+        except analysis.ExtractionError as e:
+            return error(e.code, e.message)
+
+        result.update(entreprise=bilan["entreprise"], siret=bilan["siret"], exercice=bilan["exercice"])
+        if company_id is not None:
+            target = store.get_company(company_id)
+            if target is None:
+                return error("entreprise_absente", "Cette entreprise n'existe plus.")
+            if target["siret"] != bilan["siret"]:
+                return error("siret_different",
+                             f"Ce bilan appartient à {bilan['entreprise']} (SIRET {bilan['siret']}), "
+                             f"pas à {target['name']} (SIRET {target['siret']}).")
+        else:
+            target = store.find_company_by_siret(bilan["siret"])
+
+        existing = store.find_exercise(target["id"], bilan["date_cloture"]) if target else None
+        if existing and not replace:
+            return {**result, "status": "doublon", "company_id": target["id"],
+                    "message": f"L'exercice {bilan['exercice']} (clôture {bilan['date_cloture']}) existe déjà "
+                               f"pour {target['name']} (fichier « {existing['filename']} »)."}
+
+        target_id = target["id"] if target else store.create_company(bilan["siret"], bilan["entreprise"])
+        if existing:
+            store.remove_exercise(existing["id"])
+        store.add_exercise(target_id, bilan, filename, pdf_file, notes)
+        keep = True
+        return {**result, "status": "ok", "company_id": target_id, "created": target is None,
+                "replaced": existing is not None, "notes": notes}
+    finally:
+        if not keep:
+            path.unlink(missing_ok=True)
+
+
+@app.post("/api/upload")
+def upload(files: list[UploadFile] = File(...), company_id: int | None = Form(None), replace: bool = Form(False)):
+    """Importe des PDF. Sans company_id, chaque bilan est rattaché à son entreprise par SIRET (créée au besoin)."""
+    results = []
+    for f in files:
+        try:
+            results.append(_import_pdf(f, company_id, replace))
+        except Exception:  # un fichier en échec ne doit pas bloquer les autres
+            log.exception("Import de %s", f.filename)
+            results.append({"filename": f.filename, "status": "error", "code": "interne",
+                            "message": "Erreur inattendue pendant l'analyse de ce fichier."})
+    return {"results": results}
+
+
+# ---------------------------------------------------------------- modification
+class ParamsIn(BaseModel):
+    PRIX: float | None = None
+    WACC: float | None = None
+    FCF_PREV: list[float] | None = None
+
+
+class CompanyPatch(BaseModel):
+    name: str | None = None
+    params: ParamsIn | None = None
+
+
+@app.patch("/api/companies/{company_id}")
+def patch_company(company_id: int, body: CompanyPatch):
+    _company_or_404(company_id)
+    name = None
+    if body.name is not None:
+        name = body.name.strip()
+        if not 1 <= len(name) <= 120:
+            raise HTTPException(422, "Le nom doit contenir entre 1 et 120 caractères.")
+    params = None
+    if body.params is not None:
+        p = body.params
+        numbers = [x for x in (p.PRIX, p.WACC, *(p.FCF_PREV or [])) if x is not None]
+        if not all(math.isfinite(x) for x in numbers):
+            raise HTTPException(422, "Valeur numérique invalide.")
+        if p.PRIX is not None and p.PRIX <= 0:
+            raise HTTPException(422, "Le prix d'acquisition doit être strictement positif.")
+        if p.WACC is not None and not 0 < p.WACC < 1:
+            raise HTTPException(422, "Le WACC doit être compris entre 0 % et 100 % (exclus).")
+        if p.FCF_PREV is not None and not 1 <= len(p.FCF_PREV) <= 30:
+            raise HTTPException(422, "Saisir entre 1 et 30 années de free cash flows prévisionnels.")
+        params = p.model_dump()
+    store.update_company(company_id, name, params)
+    return _view(company_id)
+
+
+@app.delete("/api/companies/{company_id}")
+def delete_company(company_id: int):
+    if not store.set_company_deleted(company_id, True):
+        raise HTTPException(404, "Cette entreprise n'existe plus.")
+    return {"ok": True}
+
+
+@app.post("/api/companies/{company_id}/restore")
+def restore_company(company_id: int):
+    if not store.set_company_deleted(company_id, False):
+        raise HTTPException(409, "Cette entreprise ne peut plus être restaurée.")
+    return {"ok": True}
+
+
+@app.delete("/api/exercises/{exercise_id}")
+def delete_exercise(exercise_id: int):
+    if not store.set_exercise_deleted(exercise_id, True):
+        raise HTTPException(404, "Cet exercice n'existe plus.")
+    return {"ok": True}
+
+
+@app.post("/api/exercises/{exercise_id}/restore")
+def restore_exercise(exercise_id: int):
+    row = store.get_exercise(exercise_id, include_deleted=True)
+    if row is None or not row["deleted_at"] or store.get_company(row["company_id"]) is None:
+        raise HTTPException(409, "Cet exercice ne peut plus être restauré.")
+    if store.find_exercise(row["company_id"], row["date_cloture"]):
+        raise HTTPException(409, "Un bilan du même exercice a été importé entre-temps.")
+    store.set_exercise_deleted(exercise_id, False)
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------- données manquantes
+@app.get("/api/exercises/{exercise_id}/locate")
+def locate_value(exercise_id: int, key: str):
+    """Passages du PDF où la donnée `key` se trouve le plus probablement (distance de Levenshtein)."""
+    row = store.get_exercise(exercise_id)
+    if row is None:
+        raise HTTPException(404, "Cet exercice n'existe plus.")
+    if key not in FIELDS and key not in analysis.USER_PARAMS:
+        raise HTTPException(422, f"Donnée inconnue : {key}")
+    path = store.PDF_DIR / row["pdf_file"]
+    if not path.is_file():
+        raise HTTPException(404, "Le PDF de cet exercice est introuvable sur le disque.")
+    try:
+        return {**locate.localiser(str(path), key), "fichier": row["filename"]}
+    except FileNotFoundError:
+        raise HTTPException(503, "pdftotext est introuvable (sudo apt install poppler-utils).")
+    except subprocess.CalledProcessError:
+        raise HTTPException(422, "Ce PDF ne peut plus être lu (fichier corrompu).")
+
+
+class OverrideIn(BaseModel):
+    key: str
+    value: float | None = None  # None : retirer la valeur saisie
+    motif: str | None = None    # pourquoi la valeur a été saisie ou modifiée (historique)
+
+
+@app.patch("/api/exercises/{exercise_id}/overrides")
+def set_override(exercise_id: int, body: OverrideIn):
+    """Enregistre (ou retire) une valeur saisie à la main pour une donnée absente de l'extraction."""
+    row = store.get_exercise(exercise_id)
+    if row is None or store.get_company(row["company_id"]) is None:
+        raise HTTPException(404, "Cet exercice n'existe plus.")
+    if body.key not in FIELDS:
+        raise HTTPException(422, f"Donnée inconnue : {body.key}")
+    overrides = dict(row["overrides"])
+    if body.value is None:
+        overrides.pop(body.key, None)
+    else:
+        if not math.isfinite(body.value) or abs(body.value) > 1e13:
+            raise HTTPException(422, "Valeur numérique invalide.")
+        if body.key == "EFF" and body.value <= 0:
+            raise HTTPException(422, "L'effectif doit être strictement positif.")
+        overrides[body.key] = body.value
+    ancienne = row["overrides"].get(body.key)
+    if ancienne != body.value:
+        motif = (body.motif or "").strip()[:300] or None
+        store.set_overrides(exercise_id, overrides,
+                            {"key": body.key, "ancienne": ancienne, "nouvelle": body.value, "motif": motif})
+    return _view(row["company_id"])
+
+
+# ---------------------------------------------------------------- donnée surlignée dans le PDF
+def _exercise_pdf(exercise_id: int) -> tuple[dict, str]:
+    row = store.get_exercise(exercise_id)
+    if row is None:
+        raise HTTPException(404, "Cet exercice n'existe plus.")
+    try:
+        return row, highlight.pdf_path(store.PDF_DIR, row["pdf_file"])
+    except highlight.HighlightError as exc:
+        raise HTTPException(404, str(exc))
+
+
+@app.get("/api/exercises/{exercise_id}/highlight")
+def highlight_value(exercise_id: int, key: str | None = None, section: str | None = None, code: str | None = None,
+                    column: str | None = None):
+    """Page du PDF où se lit une donnée (ou une ligne de liasse) et rectangles à surligner."""
+    row, path = _exercise_pdf(exercise_id)
+    try:
+        return {**highlight.surligner(path, row["bilan"], key=key, section=section, code=code, column=column),
+                "fichier": row["filename"], "exercice": row["bilan"].get("exercice")}
+    except highlight.HighlightError as exc:
+        raise HTTPException(422, str(exc))
+    except FileNotFoundError:
+        raise HTTPException(503, "pdftotext est introuvable (sudo apt install poppler-utils).")
+    except subprocess.CalledProcessError:
+        raise HTTPException(422, "Ce PDF ne peut plus être lu (fichier corrompu).")
+
+
+@app.get("/api/exercises/{exercise_id}/pages/{page}.png")
+def page_image(exercise_id: int, page: int):
+    _, path = _exercise_pdf(exercise_id)
+    try:
+        png = highlight.rendre_page(path, page)
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        raise HTTPException(422, "Impossible d'afficher cette page.")
+    if not png:
+        raise HTTPException(404, "Page introuvable.")
+    return Response(png, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
+
+
+# ---------------------------------------------------------------- fichiers
+@app.get("/api/exercises/{exercise_id}/pdf")
+def exercise_pdf(exercise_id: int):
+    row = store.get_exercise(exercise_id)
+    path = store.PDF_DIR / row["pdf_file"] if row else None
+    if path is None or not path.is_file():
+        raise HTTPException(404, "PDF introuvable.")
+    return FileResponse(path, media_type="application/pdf", filename=row["filename"], content_disposition_type="inline")
+
+
+@app.get("/api/companies/{company_id}/export.csv")
+def export_csv(company_id: int, exercise_id: int | None = None):
+    view = _view(company_id)
+    exercises = [e for e in view["exercises"] if exercise_id in (None, e["id"])]
+    if not exercises:
+        raise HTTPException(404, "Aucun exercice à exporter.")
+    rows = [row for e in exercises for row in analysis.csv_rows(view, e)]
+    out = io.StringIO()
+    writer = csv.DictWriter(out, fieldnames=list(rows[0]))
+    writer.writeheader()
+    writer.writerows(rows)
+    suffix = exercises[0]["exercice"] if exercise_id else "tous_exercices"
+    safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in view["name"])
+    return Response("﻿" + out.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="ratios_{safe}_{suffix}.csv"'})
+
+
+@app.api_route("/api/{path:path}", methods=["GET", "POST", "PATCH", "DELETE"])
+def api_not_found(path: str):
+    raise HTTPException(404, f"Route inconnue : /api/{path}")
+
+
+if DIST.is_dir():
+    app.mount("/", StaticFiles(directory=DIST, html=True), name="frontend")

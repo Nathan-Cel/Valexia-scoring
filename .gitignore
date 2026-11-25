@@ -2,3 +2,8 @@ __pycache__/
 *.pyc
 .venv/
 .pytest_cache/
+
+# interface locale
+app/data/
+app/frontend/node_modules/
+app/frontend/dist/

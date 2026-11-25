@@ -297,7 +297,7 @@ REGIMES = {
 }
 
 WORD_RE = re.compile(r'<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">(.*?)</word>')
-NUMBER_RE = re.compile(r"^[(-]?\d+\)?$")
+NUMBER_RE = re.compile(r"^[(-]?\d+(,\d+)?\)?$")
 ROW_TOLERANCE = 4  # max vertical gap (pt) between a code and its values
 THOUSANDS_GAP = 4  # max horizontal gap (pt) between digit groups of the same number
 
@@ -311,11 +311,12 @@ def read_pages(pdf_path):
     ]
 
 
-def find_form_page(pages, form):
+def find_form_index(pages, form):
+    """Index (0-based) of the page holding `form`, or None."""
     pattern = str(form).replace("-", r"\s*-\s*")  # some software writes "2058 - C"
-    for words in pages:
+    for i, words in enumerate(pages):
         if re.search(rf"DGFiP\s+N°\s*{pattern}\b", " ".join(w[3] for w in words)):
-            return words
+            return i
     return None
 
 
@@ -328,26 +329,85 @@ def code_words(words, code):
         abs(v[1] - w[1]) < ROW_TOLERANCE and NUMBER_RE.match(v[3]) and 0 <= w[0] - v[2] < THOUSANDS_GAP for v in words))]
 
 
+def find_form_page(pages, form):
+    i = find_form_index(pages, form)
+    if i is None:
+        raise ValueError(f"Form {form} not found")
+    return pages[i]
+
+
+def form_page_or_none(pages, form):
+    i = find_form_index(pages, form)
+    return None if i is None else pages[i]
+
+
+ALL_FORMS = (2050, 2051, 2052, 2053, *ANNEXES, "2033-A", "2033-B", *ANNEXES_SIMPLIFIE)
+
+
+def form_pages(pages):
+    """{form: page number (1-based) or None}: where each form was found, for traceability."""
+    return {str(form): (None if (i := find_form_index(pages, form)) is None else i + 1) for form in ALL_FORMS}
+
+
+def code_forms():
+    """(section, code) -> form, to tell on which page each line of the liasse was read."""
+    forms = {("actif", code): "2050" for code in ACTIF}
+    forms.update({("passif", code): "2051" for code in PASSIF})
+    forms.update({("compte_resultat", code): "2052" for code in COMPTE_RESULTAT})
+    forms.update({("compte_resultat", code): "2053" for code in COMPTE_RESULTAT_SUITE})
+    forms.update({("annexes", code): str(form) for form, codes in ANNEXES.items() for code in codes})
+    # régime simplifié: numeric codes, they never collide with the letter codes of the régime réel normal
+    forms.update({("actif", code): "2033-A" for code in ACTIF_SIMPLIFIE})
+    forms.update({("passif", code): "2033-A" for code in PASSIF_SIMPLIFIE})
+    forms.update({("compte_resultat", code): "2033-B" for code in COMPTE_RESULTAT_SIMPLIFIE})
+    forms.update({("annexes", code): form for form, codes in ANNEXES_SIMPLIFIE.items() for code in codes})
+    return forms
+
+
+def annotate_pages(bilan, pages_by_form):
+    """Write the page of each line into the liasse (in place) and keep the form -> page map."""
+    bilan["pages"] = pages_by_form
+    for (section, code), form in code_forms().items():
+        line = bilan.get(section, {}).get(code)
+        if line is not None:
+            line["page"] = pages_by_form.get(form)
+    return bilan
+
+
 def numbers_after(words, code, codes):
     """Numbers on the same row as `code`, right of it and before the next code: [(x_max, value)]."""
     # Rightmost occurrence: a code can also appear as a word in a label (e.g. "DE").
     code_word = max(code_words(words, code), key=lambda w: w[0])
     row = sorted((w for w in words if abs(w[1] - code_word[1]) < ROW_TOLERANCE and w[0] > code_word[2]), key=lambda w: w[0])
     numbers = []
+    minus_end = None  # x_max of a minus sign printed as its own word
     for x0, _, x1, text in row:
         digits = text.strip("()-")
-        glued = numbers and NUMBER_RE.match(text) and len(digits) == 3 and x0 - numbers[-1]["x_max"] < THOUSANDS_GAP
+        last = numbers[-1] if numbers else None
+        # "1 234,56" is split into "1" and "234,56": only a group of 3 integer digits continues a number.
+        # Such a group is never a code, even when it reads like one (2033 codes are numbers: "4 120").
+        glued = bool(last and NUMBER_RE.match(text) and len(digits.split(",")[0]) == 3 and "," not in last["digits"]
+                     and x0 - last["x_max"] < THOUSANDS_GAP)
         if text in codes and not glued:
             break
+        if text == "-":
+            minus_end = x1
+            continue
         if not NUMBER_RE.match(text):
             continue
         if glued:
-            numbers[-1]["digits"] += digits
-            numbers[-1]["x_max"] = x1
-            numbers[-1]["negative"] |= text.endswith(")")
+            last["digits"] += digits
+            last["x_max"] = x1
+            last["negative"] |= text.endswith(")")
         else:
-            numbers.append({"digits": digits, "x_max": x1, "negative": text[0] in "(-"})
-    return [(n["x_max"], -int(n["digits"]) if n["negative"] else int(n["digits"])) for n in numbers]
+            glued_minus = minus_end is not None and x0 - minus_end < THOUSANDS_GAP
+            numbers.append({"digits": digits, "x_max": x1, "negative": text[0] in "(-" or glued_minus})
+    return [(n["x_max"], -parse_number(n["digits"]) if n["negative"] else parse_number(n["digits"])) for n in numbers]
+
+
+def parse_number(digits):
+    """"1234" -> 1234, "4,00" -> 4.0 (French decimal comma)."""
+    return float(digits.replace(",", ".")) if "," in digits else int(digits)
 
 
 def first_value(words, code, codes):
@@ -358,7 +418,7 @@ def first_value(words, code, codes):
     return numbers[0][1] if numbers else 0
 
 
-def extract_actif(words, actif_codes):
+def extract_actif(words, actif_codes=ACTIF):
     codes = set(actif_codes) | {amort for amort, _ in actif_codes.values() if amort}
     # Right-aligned net values end after the centered "Net" header, amortissements values before it.
     net_header_end = next(w for w in words if w[3] == "Net")[2]
@@ -414,10 +474,10 @@ def extract_metadata(words):
 def extract_bilan(pdf_path):
     """Missing forms are listed in "formulaires_manquants" and their values are None."""
     pages = read_pages(pdf_path)
-    regime = "simplifie" if find_form_page(pages, "2033-A") and not find_form_page(pages, "2050") else "normal"
+    regime = "simplifie" if form_page_or_none(pages, "2033-A") and not form_page_or_none(pages, "2050") else "normal"
     actif_form, actif_codes, sections = REGIMES[regime]
     form_names = (actif_form, *(form for section_forms in sections.values() for form in section_forms))
-    forms = {form: find_form_page(pages, form) for form in form_names}
+    forms = {form: form_page_or_none(pages, form) for form in form_names}
     actif_page = forms[actif_form]
     if actif_page:
         metadata, actif = extract_metadata(actif_page), extract_actif(actif_page, actif_codes)
@@ -425,7 +485,7 @@ def extract_bilan(pdf_path):
         metadata = dict.fromkeys(("entreprise", "siret", "date_cloture", "exercice", "duree_mois"))
         actif = {code: {"label": label, "brut": None, "amort": None, "net": None} for code, (_, label) in actif_codes.items()}
     # A missing page is read as an empty one: every code comes out as None.
-    return {
+    return annotate_pages({
         "fichier": pdf_path,
         **metadata,
         "regime": regime,
@@ -439,7 +499,7 @@ def extract_bilan(pdf_path):
             }
             for section, section_forms in sections.items()
         },
-    }
+    }, form_pages(pages))
 
 
 def extract_folder(folder):

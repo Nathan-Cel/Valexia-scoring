@@ -9,7 +9,9 @@ il extrait la liasse fiscale, calcule 66 ratios financiers et, à terme, produit
 |---|---|
 | `module_extraction/` | Lit les formulaires DGFiP 2050 à 2053 et quelques lignes des annexes 2054 à 2059-E (régime réel normal), ou 2033-A, B, C et E (régime simplifié), d'un PDF et les convertit en JSON (un fichier par exercice). |
 | `module_ratios/` | Les 66 ratios du catalogue VALEXIA, une fonction par ratio, avec la traçabilité de chaque donnée. |
+| `app/` | Interface locale : une entreprise par entrée, dépôt des PDF, tableau de bord (API FastAPI + React). |
 | `pipeline.ipynb` | Pipeline étape par étape : extraction, puis calcul des ratios dans un DataFrame. |
+| `tests/` | Tests unitaires (pytest) : ratios, agrégats, score, liaison N-1, lecture des nombres. |
 | `testing_doc/` | PDF de test (ENTREPRISE-A, exercices 2022 et 2023). |
 | `output/` | CSV de ratios générés par la pipeline. |
 | `choses_manquantes_bdd.md` | Données encore absentes et ratios qu'elles bloquent. |
@@ -28,6 +30,22 @@ python3 -m venv .venv
 Dans VS Code, ouvrir `pipeline.ipynb` et choisir le noyau **Python (valexia)**.
 
 ## Utilisation
+
+### Interface locale
+
+```bash
+bash app/run.sh        # construit l'interface au besoin, puis ouvre http://localhost:8000
+```
+
+Node.js est nécessaire pour la première construction. Chaque entrée de la barre latérale est une entreprise :
+on y dépose ses bilans PDF (reconnus par SIRET, exercice N-1 relié automatiquement) et on obtient le tableau de bord
+(chiffres clés, graphiques, 66 ratios avec leur traçabilité, liasse extraite, saisie de PRIX / WACC / FCF_PREV,
+export CSV). L'emplacement du VALEXIA score est réservé. Chaque terme financier est cliquable (définition, valeur, calcul) ;
+définitions, seuils d'appréciation et familles sont dans `module_ratios/glossaire.py` (proposition à valider).
+Le thème Material 3 Expressive est généré par `node app/frontend/scripts/gen-theme.mjs`. Les données restent dans `app/data/` (non versionné).
+
+Pour développer l'interface : `.venv/bin/python -m uvicorn app.backend.main:app --port 8000` dans un terminal et
+`npm run dev` dans `app/frontend/` (rechargement à chaud).
 
 ### Pipeline complète
 
@@ -55,6 +73,15 @@ precedent = trouver_precedent(bilan, bilans)   # liasse N-1 de la même entrepri
 resultats = calculer_tout(donnees_depuis_liasse(bilan, precedent), params={"PRIX": 900_000})
 ```
 
+### Tests
+
+```bash
+.venv/bin/python -m pytest          # Windows : .venv\Scripts\python -m pytest
+```
+
+Les tests unitaires n'ont besoin ni de PDF ni de `pdftotext` : ils utilisent une entreprise fictive aux montants
+ronds (`tests/conftest.py`) dont chaque ratio a été recalculé à la main.
+
 ## Fonctionnement
 
 - **Extraction** : chaque ligne des formulaires de la liasse a un code fixe (ex. `FL` = chiffre d'affaires net), donc
@@ -70,5 +97,7 @@ resultats = calculer_tout(donnees_depuis_liasse(bilan, precedent), params={"PRIX
 - [x] Extraction de la liasse 2050-2053
 - [x] Calcul des 66 ratios, données N-1 multi-exercices
 - [x] Extraction des annexes 2054 / 2057 / 2058-C / 2059-E (investissements, échéances, dividendes, effectif)
-- [x] Extraction du régime simplifié 2033-A / B / C / E (non testée : aucun PDF 2033 avec couche texte disponible)
+- [x] Interface locale (`app/`)
+- [x] Tests unitaires (SCRUM-77)
+- [x] Extraction du régime simplifié 2033-A / B / C / E (tests unitaires sur des données simulées ; pas encore de PDF 2033 réel avec couche texte ; pas encore dans l'interface)
 - [ ] VALEXIA score et recommandation finale
