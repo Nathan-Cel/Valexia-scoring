@@ -28,9 +28,19 @@ const ROLES = [
 const kebab = (s) => s.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())
 
 function colors(isDark) {
-  const scheme = new SchemeTonalSpot(Hct.fromInt(argbFromHex(SEED)), isDark, 0, '2025')
+  // Thème clair : spécification 2021, plus sobre (la 2025 donne des conteneurs très saturés en clair :
+  // carte du score vert menthe vif, alertes saumon). Thème sombre : 2025, inchangé.
+  const scheme = new SchemeTonalSpot(Hct.fromInt(argbFromHex(SEED)), isDark, 0, isDark ? '2025' : '2021')
   const colors = new MaterialDynamicColors()
-  const roles = ROLES.map((role) => `  --md-sys-color-${kebab(role)}: ${hexFromArgb(colors[role]().getArgb(scheme))};`)
+  const value = (role) => {
+    // conteneur principal du thème clair adouci : même teinte, saturation réduite, un peu plus clair
+    if (!isDark && (role === 'primaryContainer' || role === 'onPrimaryContainer')) {
+      const soft = TonalPalette.fromHueAndChroma(Hct.fromInt(argbFromHex(SEED)).hue, 18)
+      return hexFromArgb(soft.tone(role === 'primaryContainer' ? 93 : 20))
+    }
+    return hexFromArgb(colors[role]().getArgb(scheme))
+  }
+  const roles = ROLES.map((role) => `  --md-sys-color-${kebab(role)}: ${value(role)};`)
   // Couleurs personnalisées M3 (succès, avertissement) harmonisées avec la couleur source
   const tones = isDark ? [80, 20, 30, 90] : [40, 100, 90, 10]
   for (const [name, hex] of Object.entries(CUSTOM)) {
