@@ -86,8 +86,9 @@ export function Snackbar({ snack, onClose }: { snack: Snack | null; onClose: () 
 }
 
 /** Dialogue (centré) ou feuille latérale modale : fermeture par Échap et clic sur le voile. */
-export function Modal({ kind, title, onClose, children, footer, headline }: {
+export function Modal({ kind, title, onClose, children, footer, headline, className = '' }: {
   kind: 'dialog' | 'sheet'; title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; headline?: ReactNode
+  className?: string
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -96,7 +97,7 @@ export function Modal({ kind, title, onClose, children, footer, headline }: {
   }, [onClose])
   return (
     <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={kind} role="dialog" aria-modal="true">
+      <div className={`${kind} ${className}`} role="dialog" aria-modal="true">
         <header className="modal-head">
           <div className="modal-title">
             {headline}
