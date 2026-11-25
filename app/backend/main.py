@@ -35,7 +35,20 @@ DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     store.init()
+    _backfill_pages()
     yield
+
+
+def _backfill_pages() -> None:
+    """Ajoute le numéro de page aux bilans importés avant la traçabilité, à partir des PDF stockés."""
+    for row in store.exercises_without_pages():
+        path = store.PDF_DIR / row["pdf_file"]
+        if not path.is_file():
+            continue
+        try:
+            store.set_bilan(row["id"], analysis.ajouter_pages(row["bilan"], str(path)))
+        except Exception:  # PDF illisible ou pdftotext absent : la page restera inconnue
+            log.warning("Pages introuvables pour l'exercice %s", row["id"], exc_info=True)
 
 
 app = FastAPI(title="VALEXIA", lifespan=lifespan)
@@ -55,7 +68,10 @@ def _company_or_404(company_id: int) -> dict:
 
 
 def _view(company_id: int) -> dict:
-    return analysis.company_view(_company_or_404(company_id), store.list_exercises(company_id))
+    exercises = store.list_exercises(company_id)
+    for e in exercises:
+        e["history"] = store.overrides_history(e["id"])
+    return analysis.company_view(_company_or_404(company_id), exercises)
 
 
 @app.get("/api/health")
@@ -240,6 +256,7 @@ def locate_value(exercise_id: int, key: str):
 class OverrideIn(BaseModel):
     key: str
     value: float | None = None  # None : retirer la valeur saisie
+    motif: str | None = None    # pourquoi la valeur a été saisie ou modifiée (historique)
 
 
 @app.patch("/api/exercises/{exercise_id}/overrides")
@@ -259,7 +276,11 @@ def set_override(exercise_id: int, body: OverrideIn):
         if body.key == "EFF" and body.value <= 0:
             raise HTTPException(422, "L'effectif doit être strictement positif.")
         overrides[body.key] = body.value
-    store.set_overrides(exercise_id, overrides)
+    ancienne = row["overrides"].get(body.key)
+    if ancienne != body.value:
+        motif = (body.motif or "").strip()[:300] or None
+        store.set_overrides(exercise_id, overrides,
+                            {"key": body.key, "ancienne": ancienne, "nouvelle": body.value, "motif": motif})
     return _view(row["company_id"])
 
 

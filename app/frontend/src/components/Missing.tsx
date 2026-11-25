@@ -26,6 +26,7 @@ export function MissingHelp({ exercise, ratio, onGoParams, onChanged, notify }: 
   const [state, setState] = useState<State>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [value, setValue] = useState('')
+  const [motif, setMotif] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -47,7 +48,7 @@ export function MissingHelp({ exercise, ratio, onGoParams, onChanged, notify }: 
     setError(null)
     setSaving(true)
     try {
-      onChanged(await api.setOverride(exercise.id, key, n))
+      onChanged(await api.setOverride(exercise.id, key, n, motif.trim()))
       notify(`« ${ratio.missing_label} » enregistré, ratios recalculés.`)
     } catch (err) {
       notify(err instanceof ApiError ? err.message : 'Enregistrement impossible.', 'error')
@@ -126,6 +127,13 @@ export function MissingHelp({ exercise, ratio, onGoParams, onChanged, notify }: 
             {error
               ? <span className="field-supporting field-error"><Icon name="error" size={16} fill />{error}</span>
               : <span className="field-supporting">Touchez un montant ci-dessus pour le reprendre, ou saisissez la valeur lue dans le document.</span>}
+            <label className="text-field">
+              <span className="text-field-label">Source ou motif (facultatif)</span>
+              <span className="text-field-input">
+                <input value={motif} maxLength={300} placeholder="ex. plaquette p. 12, mail du cédant"
+                  onChange={(e) => setMotif(e.target.value)} />
+              </span>
+            </label>
           </div>
           <Button variant="filled" type="submit" icon="check" disabled={saving}>{saving ? 'Enregistrement…' : 'Enregistrer'}</Button>
         </form>

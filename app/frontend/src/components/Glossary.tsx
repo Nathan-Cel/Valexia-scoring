@@ -1,6 +1,6 @@
 // Glossaire cliquable : tout terme financier ouvre une info-bulle enrichie M3 (définition, valeur, calcul, lecture).
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { Exercise, Glossary, RatioMeta, Term as TermData, ValueSource } from '../api'
+import { api, type Exercise, type Glossary, type RatioMeta, type Term as TermData, type ValueSource } from '../api'
 import { formatRatio, formatTerm } from '../format'
 import { Button, Icon, IconButton, RatingChip } from './ui'
 
@@ -107,7 +107,11 @@ function TreeRow({ k, depth }: { k: string; depth: number }) {
         {expandable
           ? <IconButton icon="chevron_right" label={open ? `Replier ${term.label}` : `Déplier ${term.label}`} className={`tree-toggle ${open ? 'on' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open} />
           : <span className="tree-leaf" aria-hidden="true" />}
-        <span className="tree-label"><Term k={k} />{origin && <span className="tree-source">{origin}</span>}</span>
+        <span className="tree-label"><Term k={k} />{origin && <span className="tree-source">{origin}
+          {source?.page != null && source.pdf_exercise != null && (
+            <> · <a className="page-link" href={api.pdfUrl(source.pdf_exercise, source.page)} target="_blank" rel="noreferrer"
+              title={`Ouvrir ${source.document ?? 'le PDF'} à la page ${source.page}`}>page {source.page}<Icon name="open_in_new" size={14} /></a></>
+          )}</span>}</span>
         <span className="tree-value">{text}</span>
       </div>
       {open && term.formula && (
