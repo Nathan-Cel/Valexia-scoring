@@ -165,7 +165,7 @@ def calculer_score(resultats: Mapping[str, RatioResult]) -> ScoreResult:
             sum(config.POIDS_PRIORITE[n.priorite] for n in prix_ok)
 
     return ScoreResult(
-        score=None if score is None else round(score, 1),
+        score=score,
         classe=classe,
         appreciation=appreciation,
         confiance=round(confiance, 3),

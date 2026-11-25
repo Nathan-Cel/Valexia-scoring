@@ -223,26 +223,28 @@ def test_recommandation_defavorable_si_classe_d_ou_e():
     assert calculer_score(res).recommandation.startswith("Défavorable")
 
 
+def test_entreprise_saine_classee_a(entreprise_saine):
+    # référence pour les tests de recommandation ci-dessous (score 91,3 avec la configuration actuelle)
+    assert calculer_score(calculer_tout(entreprise_saine)).classe == "A"
+
+
 def test_recommandation_sans_prix(entreprise_saine):
     s = calculer_score(calculer_tout(entreprise_saine))
-    if s.classe in ("A", "B"):
-        assert s.recommandation == "Favorable, sous réserve du prix"
-    else:
-        assert s.recommandation == "À approfondir"
+    assert s.recommandation == "Favorable, sous réserve du prix"
 
 
 def test_prix_trop_eleve_a_negocier(entreprise_saine):
     res = calculer_tout(entreprise_saine, params={"PRIX": 10_000_000})   # 50 fois l'EBE
     s = calculer_score(res)
     assert s.note_prix < config.SEUIL_PRIX
-    if s.classe not in ("D", "E"):
-        assert s.recommandation.startswith("À négocier")
+    assert s.recommandation == "À négocier : prix élevé"
 
 
 def test_prix_raisonnable(entreprise_saine):
     res = calculer_tout(entreprise_saine, params={"PRIX": 600_000})      # 3 fois l'EBE
     s = calculer_score(res)
     assert s.note_prix >= config.SEUIL_PRIX
+    assert s.recommandation == "Favorable"
 
 
 def test_score_indicatif_signale_dans_la_recommandation():
