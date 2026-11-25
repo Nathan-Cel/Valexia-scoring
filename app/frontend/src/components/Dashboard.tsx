@@ -6,13 +6,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { api, ApiError, type Company, type Exercise, type Family, type Glossary, type ParamKey, type Rating, type RatioMeta, type ScoreClass, type ValexiaScore } from '../api'
 import { dateFr, euros, eurosCompact, formatDelta, formatRatio, siretFr } from '../format'
 import { EvolutionChart, SigChart, StructureChart } from './Charts'
+import { Compare } from './Compare'
 import { GlossaryProvider, Term, TermInfo } from './Glossary'
 import { OverridesCard } from './Missing'
 import { RatioList, RatioSheet, sortRatios, trendOf, TrendText } from './Ratios'
 import { DropZone } from './Upload'
 import { Banner, Button, ButtonGroup, FilterChip, Icon, IconButton, RATING, RatingChip, Tabs } from './ui'
 
-type Tab = 'synthese' | 'ratios' | 'liasse' | 'hypotheses'
+type Tab = 'synthese' | 'comparatif' | 'ratios' | 'liasse' | 'hypotheses'
 
 interface Props {
   company: Company
@@ -126,12 +127,13 @@ export function Dashboard({ company, glossary, busy, onFiles, onChanged, onDelet
             ) : (
               <>
                 <div className="dash-bar">
-                  {company.exercises.length > 1 && (
+                  {company.exercises.length > 1 && tab !== 'comparatif' && (
                     <ButtonGroup label="Exercice" value={exercise.id} onChange={setExerciseId}
                       options={company.exercises.map((e) => ({ value: e.id, label: String(e.exercice) }))} />
                   )}
                   <Tabs value={tab} onChange={goTab} tabs={[
                     { value: 'synthese', label: 'Synthèse' },
+                    { value: 'comparatif', label: 'Comparatif' },
                     { value: 'ratios', label: 'Tous les ratios' },
                     { value: 'liasse', label: 'Liasse' },
                     { value: 'hypotheses', label: 'Hypothèses' },
@@ -146,6 +148,10 @@ export function Dashboard({ company, glossary, busy, onFiles, onChanged, onDelet
                 {tab === 'synthese' && familyData && (
                   <FamilyView family={familyData} company={company} exercise={exercise} onBack={() => setFamily(null)}
                     onOpen={setOpenRatio} onFill={fill} />
+                )}
+                {tab === 'comparatif' && (
+                  <Compare company={company} families={families}
+                    onOpen={(ratioId, exerciseId) => { setExerciseId(exerciseId); setOpenRatio(ratioId) }} />
                 )}
                 {tab === 'ratios' && <AllRatios company={company} exercise={exercise} families={families} onOpen={setOpenRatio} onFill={fill} />}
                 {tab === 'liasse' && <LiasseTab exercise={exercise} onDelete={() => onDeleteExercise(exercise)} />}
