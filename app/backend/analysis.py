@@ -10,7 +10,7 @@ from module_ratios.glossaire import DEFINITIONS, FAMILLES, SEUILS, UNITES, appre
 from module_ratios.liasse import _cloture_precedente
 from module_ratios.model import Datum
 from module_ratios.registry import Context, MissingData, NotSignificant
-from module_score import calculer_score
+from module_score import calculer_score, config as score_config
 
 # Paramètres saisis par l'utilisateur (absents des liasses)
 USER_PARAMS = {
@@ -266,6 +266,37 @@ def _score_view(resultats: dict) -> dict:
         "version": s.version,
         "familles": [{"id": f"R{f.numero:02d}", "nom": f.nom, "poids": f.poids, "note": f.note,
                       "ratios_notes": f.ratios_notes, "ratios_notables": f.ratios_notables} for f in s.familles],
+        "detail": _score_detail(s, resultats),
+    }
+
+
+def _score_detail(s, resultats: dict) -> dict:
+    """Tout ce qui sert au calcul du score, pour afficher la formule avec les vrais chiffres."""
+    actifs = set(s.plafonds_appliques)
+    ratios = []
+    for n in s.ratios:
+        if n.statut == "hors score":
+            continue
+        bornes = score_config.BORNES[n.id]
+        ratios.append({
+            "id": n.id, "nom": n.nom, "famille": f"R{n.famille:02d}", "priorite": n.priorite,
+            "poids": score_config.POIDS_PRIORITE[n.priorite], "valeur": n.valeur,
+            "note": None if n.note is None else round(n.note, 1), "statut": n.statut,
+            "bornes": bornes if bornes == "signe" else list(bornes), "unite": RATIOS[n.id].unit.value,
+        })
+    return {
+        "poids_priorite": score_config.POIDS_PRIORITE,
+        "ratios": ratios,
+        "famille_prix": f"R{score_config.FAMILLE_PRIX:02d}",
+        "plafonds": [{"regle": p["regle"], "plafond": p["plafond"], "actif": p["regle"] in actifs,
+                      "conditions": [{"ratio": rid, "nom": RATIOS[rid].name, "op": op, "seuil": seuil,
+                                      "unite": RATIOS[rid].unit.value,
+                                      "valeur": resultats[rid].value if rid in resultats else None}
+                                     for rid, op, seuil in p["conditions"]]}
+                     for p in score_config.PLAFONDS],
+        "classes": [{"min": m, "classe": c, "appreciation": a} for m, c, a in score_config.CLASSES],
+        "seuil_confiance": score_config.SEUIL_CONFIANCE,
+        "seuil_prix": score_config.SEUIL_PRIX,
     }
 
 
