@@ -11,6 +11,7 @@ from module_ratios.liasse import _cloture_precedente
 from module_ratios.model import Datum
 from module_ratios.registry import Context, MissingData, NotSignificant
 from module_score import calculer_score, config as score_config
+from module_score.confiance import evaluer_confiance
 
 # Paramètres saisis par l'utilisateur (absents des liasses)
 USER_PARAMS = {
@@ -166,7 +167,7 @@ def _structure(bilan: dict) -> dict:
             "total_actif": total_actif, "total_passif": total_passif}
 
 
-def _exercise_view(ex_row: dict, precedent: dict | None, params: dict) -> dict:
+def _exercise_view(ex_row: dict, precedent: dict | None, params: dict, nb_exercices: int = 1) -> dict:
     bilan = ex_row["bilan"]
     data = donnees_depuis_liasse(bilan, precedent["bilan"] if precedent else None)
     # valeurs saisies à la main par l'utilisateur pour combler un manque, tracées comme telles
@@ -232,7 +233,7 @@ def _exercise_view(ex_row: dict, precedent: dict | None, params: dict) -> dict:
 
     treso, cbc = _safe(ctx, "TRESO"), _safe(ctx, "CBC")
     return {
-        "score": _score_view(resultats),
+        "score": _avec_confiance(_score_view(resultats), data, bilan, nb_exercices),
         "id": ex_row["id"],
         "exercice": bilan["exercice"],
         "date_cloture": bilan["date_cloture"],
@@ -287,6 +288,22 @@ def _limites(notes: list[dict], counts: dict, merged: dict, params: dict, overri
         limites.append({"niveau": "info", "texte": "Prix d'acquisition non saisi : pas de note de prix."})
     limites.append({"niveau": "info", "texte": f"Paramètres du score : version {score_config.VERSION}."})
     return limites
+
+
+INDICATIF = " (indicatif : données incomplètes)"
+
+
+def _avec_confiance(score: dict, data: dict, bilan: dict, nb_exercices: int) -> dict:
+    """Remplace l'ancien indice (simple complétude) par le Confidence Score à 4 dimensions."""
+    conf = evaluer_confiance(score["confiance"], data, bilan, nb_exercices)
+    reco = score["recommandation"].removesuffix(INDICATIF)
+    indicatif = conf.score < score_config.SEUIL_CONFIANCE
+    if conf.bloquants:
+        reco = "Suspendue : " + conf.bloquants[0]
+    elif indicatif and score["classe"] is not None:
+        reco += INDICATIF
+    return {**score, "completude": score["confiance"], "confiance": conf.score, "indicatif": indicatif,
+            "recommandation": reco, "confiance_detail": conf.to_dict()}
 
 
 def _score_view(resultats: dict) -> dict:
@@ -345,7 +362,8 @@ def glossary() -> dict:
 def company_view(company: dict, exercises: list[dict]) -> dict:
     params = {k: v for k, v in company["params"].items() if k in USER_PARAMS and v is not None}
     by_date = {e["date_cloture"]: e for e in exercises}
-    views = [_exercise_view(e, by_date.get(_cloture_precedente(e["bilan"])), params) for e in exercises]
+    # nombre d'exercices disponibles jusqu'à chacun (actualité du Confidence Score) ; exercises est trié par clôture
+    views = [_exercise_view(e, by_date.get(_cloture_precedente(e["bilan"])), params, i + 1) for i, e in enumerate(exercises)]
     return {
         "id": company["id"],
         "name": company["name"],
