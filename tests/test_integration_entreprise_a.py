@@ -233,3 +233,40 @@ def test_interface_et_pipeline_extraient_la_meme_liasse(bilans, exercice):
     assert notes == []
     for section in ("actif", "passif", "compte_resultat", "annexes"):
         assert bilan_app[section] == bilans[exercice][section], section
+
+
+# ---------------------------------------------------------------- 7. contrôles comptables (SCRUM-92)
+
+
+def test_controles_comptables_sur_entreprise_a(bilans):
+    from module_controles import controler, controler_ensemble
+    for exercice, precedent in ((2022, None), (2023, bilans[2022])):
+        resultats = controler(bilans[exercice], precedent)
+        assert [r for r in resultats if r.passed is not True] == [], exercice
+    assert controler_ensemble(bilans.values()) == []
+
+
+def test_resultat_2022_repris_au_2058c_2023(bilans):
+    # la « colonne N-1 » de la liasse 2023 : le 2058-C reprend le résultat 2022 (94 660)
+    assert bilans[2023]["annexes"]["ØD"]["valeur"] == 94_660 == bilans[2022]["compte_resultat"]["HN"]["valeur"]
+
+
+def _vue(bilan, precedent=None):
+    from app.backend.analysis import _exercise_view
+    ligne = lambda b, i: {"id": i, "bilan": b, "notes": [], "filename": "bilan.pdf", "overrides": {}}  # noqa: E731
+    return _exercise_view(ligne(bilan, 2), ligne(precedent, 1) if precedent else None, {})
+
+
+def test_interface_sans_alerte_comptable_sur_entreprise_a(bilans):
+    notes = _vue(bilans[2023], bilans[2022])["notes"]
+    assert [n for n in notes if n["code"].startswith("controle_")] == []
+
+
+def test_interface_signale_une_liasse_incoherente(bilans):
+    import copy
+    faux = copy.deepcopy(bilans[2023])
+    faux["passif"]["EE"]["valeur"] += 1_000     # total passif mal lu
+    notes = _vue(faux, bilans[2022])["notes"]
+    assert notes[0]["level"] == "error"
+    assert notes[0]["code"] == "controle_bilan_equilibre"
+    assert "828 513 €" in notes[0]["message"] and "829 513 €" in notes[0]["message"]
