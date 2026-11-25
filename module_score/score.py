@@ -153,6 +153,8 @@ def calculer_score(resultats: Mapping[str, RatioResult]) -> ScoreResult:
     score = brut
     if brut is not None and actifs:
         score = min(brut, min(p for _, p in actifs))
+    # la classe se lit sur le score affiché (arrondi) : sinon 49,99999 s'affiche 50,0 mais tombe en D
+    score = None if score is None else round(score, 1)
     classe, appreciation = _classe(score) if score is not None else (None, None)
 
     # note de prix : moyenne pondérée des ratios de valorisation calculés (None si PRIX n'est pas renseigné)

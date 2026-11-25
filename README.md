@@ -11,6 +11,7 @@ il extrait la liasse fiscale, calcule 66 ratios financiers et, à terme, produit
 | `module_ratios/` | Les 66 ratios du catalogue VALEXIA, une fonction par ratio, avec la traçabilité de chaque donnée. |
 | `app/` | Interface locale : une entreprise par entrée, dépôt des PDF, tableau de bord (API FastAPI + React). |
 | `pipeline.ipynb` | Pipeline étape par étape : extraction, puis calcul des ratios dans un DataFrame. |
+| `tests/` | Tests unitaires (pytest) : ratios, agrégats, score, liaison N-1, lecture des nombres. |
 | `testing_doc/` | PDF de test (ENTREPRISE-A, exercices 2022 et 2023). |
 | `output/` | CSV de ratios générés par la pipeline. |
 | `choses_manquantes_bdd.md` | Données encore absentes et ratios qu'elles bloquent. |
@@ -72,6 +73,15 @@ precedent = trouver_precedent(bilan, bilans)   # liasse N-1 de la même entrepri
 resultats = calculer_tout(donnees_depuis_liasse(bilan, precedent), params={"PRIX": 900_000})
 ```
 
+### Tests
+
+```bash
+.venv/bin/python -m pytest          # Windows : .venv\Scripts\python -m pytest
+```
+
+Les tests unitaires n'ont besoin ni de PDF ni de `pdftotext` : ils utilisent une entreprise fictive aux montants
+ronds (`tests/conftest.py`) dont chaque ratio a été recalculé à la main.
+
 ## Fonctionnement
 
 - **Extraction** : chaque ligne des formulaires de la liasse a un code fixe (ex. `FL` = chiffre d'affaires net), donc
@@ -88,4 +98,5 @@ resultats = calculer_tout(donnees_depuis_liasse(bilan, precedent), params={"PRIX
 - [x] Calcul des 66 ratios, données N-1 multi-exercices
 - [x] Extraction des annexes 2054 / 2057 / 2058-C / 2059-E (investissements, échéances, dividendes, effectif)
 - [x] Interface locale (`app/`)
+- [x] Tests unitaires (SCRUM-77)
 - [ ] VALEXIA score et recommandation finale

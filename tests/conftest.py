@@ -1,0 +1,47 @@
+"""Données de test partagées.
+
+`entreprise_saine` est une PME fictive aux montants ronds : chaque ratio peut se recalculer à la main.
+Valeurs clés (calculées à la main, utilisées dans les tests) :
+    VA = 500 000 ; EBE = 200 000 ; CAF = 155 000 ; NOPAT = 112 500
+    BFR = 200 000 (N-1 : 150 000) ; variation du BFR = 50 000 ; FCF = 32 500
+    dettes financières = 300 000 ; trésorerie = 180 000 ; dette nette = 120 000
+"""
+from __future__ import annotations
+
+import pytest
+
+ENTREPRISE_SAINE = {
+    # --- Compte de résultat ---
+    "CA": 1_000_000, "CA_N1": 800_000,
+    "VM": 0, "ACH_M": 0, "VAR_M": 0,           # pas de négoce : marge commerciale nulle
+    "PROD_STK": 0, "PROD_IMM": 0,              # production = CA
+    "SUBV": 0, "REPRISES": 0, "TRANSFERTS": 0, "AUTRES_PR": 0,
+    "ACH_MP": 300_000, "VAR_MP": 0, "ACE": 200_000,
+    "IMPOTS": 20_000, "SAL": 200_000, "CHSOC": 80_000,
+    "DOT_AM": 50_000, "DOT_PR": 0, "AUTRES_CH": 0,
+    "RE": 150_000,
+    "PFIN": 0, "REP_FIN": 0, "INT": 10_000, "DOT_FIN": 0, "CFIN": 10_000,
+    "RCAI": 140_000,
+    "PEXC_CAP": 0, "REP_EXC": 0, "CEXC_CAP": 0, "DOT_EXC": 0,
+    "IS": 35_000, "RN": 105_000, "RN_N1": 84_000,
+    "EBE_N1": 160_000, "CB": 0, "DIV": 20_000, "EFF": 10,
+    # --- Bilan ---
+    "IMMO_BRUT": 600_000, "AMORT": 200_000, "IMMO_CORP": 500_000, "AMORT_CORP": 200_000,
+    "STOCKS": 100_000, "STOCKS_N1": 80_000,
+    "CLIENTS": 200_000, "CLIENTS_N1": 160_000,
+    "AUTRES_CR": 20_000, "VMP": 0, "DISPO": 180_000,
+    "ACTIF_CIRC": 500_000, "TOTAL_ACTIF": 900_000,
+    "CAPITAL": 100_000, "CP": 400_000, "CP_N1": 320_000, "AUTRES_FP": 0, "PROV_RC": 0,
+    "EMPR_OBLIG": 0, "EMPR_ETAB": 300_000, "CBC": 0, "EMPR_DIV": 0,
+    "AVANCES": 0, "FOURN": 100_000, "FOURN_N1": 90_000, "FISC_SOC": 100_000,
+    "DETTES_IMMO": 0, "AUTRES_DETTES": 0, "PCA": 0,
+    "TOTAL_DETTES": 500_000, "TOTAL_PASSIF": 900_000,
+    # --- Annexes ---
+    "ACTIF_1AN": 220_000, "DETTES_1AN": 250_000, "CAPEX": 80_000,
+}
+
+
+@pytest.fixture
+def entreprise_saine() -> dict:
+    """Copie neuve à chaque test : un test peut la modifier sans gêner les autres."""
+    return dict(ENTREPRISE_SAINE)
