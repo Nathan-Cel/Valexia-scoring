@@ -9,7 +9,7 @@ il extrait la liasse fiscale, calcule 66 ratios financiers et, à terme, produit
 |---|---|
 | `module_extraction/` | Lit les formulaires DGFiP 2050 à 2053 et quelques lignes des annexes 2054 à 2059-E (régime réel normal), ou 2033-A, B, C et E (régime simplifié), d'un PDF et les convertit en JSON (un fichier par exercice). |
 | `module_ratios/` | Les 66 ratios du catalogue VALEXIA, une fonction par ratio, avec la traçabilité de chaque donnée. |
-| `module_controles/` | Contrôles comptables de chaque liasse : totaux et sous-totaux, résultat, brut − amortissements = net, cohérence avec la liasse N-1 (2058-C), doublons. Les écarts sont signalés dans l'interface. |
+| `module_controles/` | Contrôles comptables de chaque liasse : totaux et sous-totaux, résultat, brut − amortissements = net, cohérence avec la liasse N-1 (2058-C), doublons ; et la série des 3 derniers exercices : tous présents, même entreprise (SIREN), comparables (12 mois, même date de clôture, même régime). Les écarts sont signalés dans l'interface. |
 | `app/` | Interface locale : une entreprise par entrée, dépôt des PDF, tableau de bord (API FastAPI + React). |
 | `pipeline.ipynb` | Pipeline étape par étape : extraction, puis calcul des ratios dans un DataFrame. |
 | `tests/` | Tests unitaires (pytest) : ratios, agrégats, score, liaison N-1, lecture des nombres. |
@@ -118,5 +118,6 @@ Git Bash, le dossier de poppler doit passer avant `/mingw64/bin`.
 - [x] Interface locale (`app/`)
 - [x] Tests unitaires (SCRUM-77) et tests d'intégration sur les PDF ENTREPRISE-A (SCRUM-78)
 - [x] Contrôles comptables automatiques (SCRUM-92), à l'arrondi de la liasse près (0,5 € par montant)
+- [x] Import et vérification des 3 derniers exercices (SCRUM-93) : exercices manquants, même entreprise, comparabilité
 - [x] Extraction du régime simplifié 2033-A / B / C / E (tests unitaires sur des données simulées ; pas encore de PDF 2033 réel avec couche texte ; pas encore dans l'interface)
 - [ ] VALEXIA score et recommandation finale

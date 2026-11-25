@@ -10,9 +10,7 @@ from module_ratios.glossaire import DEFINITIONS, FAMILLES, SEUILS, UNITES, appre
 from module_ratios.liasse import _cloture_precedente
 from module_ratios.model import Datum
 from module_ratios.registry import Context, MissingData, NotSignificant
-from module_controles import controler
-
-
+from module_controles import controler, derniers_exercices, verifier_exercices
 from module_ratios import retraitements as rt
 from module_score import calculer_score, config as score_config
 from module_score.confiance import controles_depuis, evaluer_confiance
@@ -382,8 +380,17 @@ def glossary() -> dict:
 def company_view(company: dict, exercises: list[dict]) -> dict:
     params = {k: v for k, v in company["params"].items() if k in USER_PARAMS and v is not None}
     by_date = {e["date_cloture"]: e for e in exercises}
-    # nombre d'exercices disponibles jusqu'à chacun (actualité du Confidence Score) ; exercises est trié par clôture
-    views = [_exercise_view(e, by_date.get(_cloture_precedente(e["bilan"])), params, i + 1) for i, e in enumerate(exercises)]
+    # nombre d'exercices disponibles parmi les 3 dernières clôtures de chacun (actualité du Confidence Score) :
+    # un exercice manquant au milieu de la série n'est pas compté ; exercises est trié par clôture
+    bilans = [e["bilan"] for e in exercises]
+    views = [_exercise_view(e, by_date.get(_cloture_precedente(e["bilan"])), params,
+                            len(derniers_exercices(bilans[:i + 1]))) for i, e in enumerate(exercises)]
+    # série des 3 derniers exercices (SCRUM-93) : manquants, même entreprise, comparables
+    controles_serie = verifier_exercices(bilans) if bilans else []
+    if views:
+        # signalés sur le dernier exercice, celui qu'on regarde
+        views[-1]["notes"][:0] = [{"level": c.niveau, "code": f"serie_{c.id}", "message": f"Série d'exercices : {c.detail}."}
+                                  for c in controles_serie if c.passed is False]
     return {
         "id": company["id"],
         "name": company["name"],
@@ -391,7 +398,8 @@ def company_view(company: dict, exercises: list[dict]) -> dict:
         "params": {k: company["params"].get(k) for k in USER_PARAMS},
         "catalog": catalog(),
         "exercises": views,
-        "resume": resume_executif(views, params),
+        "resume": resume_executif(views, params, controles_serie),
+        "controles_serie": [c.to_dict() for c in controles_serie],
         "ebe_normatif": rt.ebe_normatif([(v["exercice"], v["ebe"]["ebe_retraite"]) for v in views]),
         "categories_retraitement": rt.CATEGORIES,
     }
@@ -454,7 +462,7 @@ def _tendance(dernier: dict, precedent: dict | None) -> dict | None:
             "ruptures": nouveaux}
 
 
-def resume_executif(views: list[dict], params: dict) -> dict | None:
+def resume_executif(views: list[dict], params: dict, controles_serie: list | None = None) -> dict | None:
     if not views:
         return None
     dernier = views[-1]
@@ -471,12 +479,19 @@ def resume_executif(views: list[dict], params: dict) -> dict | None:
     for fam in dict.fromkeys(r["famille"] for r in risques if r["type"] == "ratio"):
         if fam in VERIFICATIONS:
             verifs.append({"texte": VERIFICATIONS[fam], "source": fam})
-    if len(views) < 3:
-        verifs.append({"texte": f"Obtenir les liasses manquantes : {len(views)} exercice(s) sur les 3 attendus.",
+    # série des 3 derniers exercices (SCRUM-93) : une vérification par problème trouvé
+    serie = {c.id: c for c in controles_serie or []}
+    if (c := serie.get("exercices_presents")) and c.passed is False:
+        verifs.append({"texte": f"Obtenir les liasses manquantes : {c.detail}.", "source": "donnees"})
+    if (c := serie.get("meme_entreprise")) and c.passed is False:
+        verifs.append({"texte": f"Retirer les liasses d'une autre entreprise : {c.detail}.", "source": "donnees"})
+    if (c := serie.get("duree_12_mois")) and c.passed is False:
+        verifs.append({"texte": f"Ramener les montants sur 12 mois avant de comparer ({c.detail}).", "source": "donnees"})
+    if (c := serie.get("meme_date_cloture")) and c.passed is False:
+        verifs.append({"texte": f"Tenir compte du {c.detail} : les exercices ne couvrent pas les mêmes mois.",
                        "source": "donnees"})
-    if dernier["duree_mois"] not in (None, 12):
-        verifs.append({"texte": f"L'exercice {dernier['exercice']} dure {dernier['duree_mois']} mois : "
-                                "ramener les montants sur 12 mois avant de comparer.", "source": "donnees"})
+    if (c := serie.get("meme_regime")) and c.passed is False:
+        verifs.append({"texte": f"Comparer avec prudence : {c.detail}.", "source": "donnees"})
     if "PRIX" not in params:
         verifs.append({"texte": "Saisir le prix demandé (onglet Hypothèses) pour obtenir la note de prix.",
                        "source": "parametre"})

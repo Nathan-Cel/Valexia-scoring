@@ -10,8 +10,12 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+ENTREPRISE_A = {2022: ROOT / "testing_doc" / "BILAN 2021  2022.pdf", 2023: ROOT / "testing_doc" / "BILAN 2022  2023.pdf"}
 
 
 def poppler_disponible() -> bool:
@@ -58,3 +62,28 @@ ENTREPRISE_SAINE = {
 def entreprise_saine() -> dict:
     """Copie neuve à chaque test : un test peut la modifier sans gêner les autres."""
     return dict(ENTREPRISE_SAINE)
+
+
+@pytest.fixture
+def app_vide(tmp_path, monkeypatch):
+    """L'API de l'interface sur une base et un dossier de PDF temporaires (la base locale n'est jamais touchée)."""
+    if not poppler_disponible():
+        pytest.skip("poppler (pdftotext -bbox) introuvable")
+    from app.backend import main, store
+    monkeypatch.setattr(store, "DB_PATH", tmp_path / "valexia.db")
+    monkeypatch.setattr(store, "PDF_DIR", tmp_path / "pdfs")
+    store.init()
+    return main, store
+
+
+def importer(main, chemins, company_id=None, replace=False) -> list[dict]:
+    """Importe des PDF par l'API, comme le dépôt de fichiers de l'interface ; renvoie le résultat de chaque fichier."""
+    from starlette.datastructures import UploadFile
+    fichiers = [open(c, "rb") for c in chemins]
+    try:
+        res = main.upload([UploadFile(file=f, filename=Path(c).name) for f, c in zip(fichiers, chemins)],
+                          company_id=company_id, replace=replace)
+    finally:
+        for f in fichiers:
+            f.close()
+    return res["results"]
