@@ -172,6 +172,7 @@ export interface Exercise {
   values: Record<string, ValueSource>
   overrides: Record<string, number>
   overrides_history: OverrideChange[]
+  ebe: EbeView
   pages: Record<string, number | null>
   limites: { niveau: 'error' | 'warning' | 'info'; texte: string }[]
   liasse: Record<'actif' | 'passif' | 'compte_resultat' | 'annexes', Record<string, LiasseLine>>
@@ -191,7 +192,46 @@ export interface Company {
   catalog: RatioMeta[]
   exercises: Exercise[]
   resume: ExecutiveSummary | null
+  ebe_normatif: EbeNormatif | null
+  categories_retraitement: Record<string, string>
 }
+
+export type RetraitementStatut = 'propose' | 'valide' | 'rejete'
+
+export interface Retraitement {
+  id: number
+  categorie: string
+  libelle: string
+  montant: number
+  source: string | null
+  justification: string | null
+  statut: RetraitementStatut
+  created_at: string
+  updated_at: string
+}
+
+/** EBE comptable, retraitements et tableau de passage d'un exercice (module_ratios/retraitements.py). */
+export interface EbeView {
+  ebe_comptable: number | null
+  lignes: { id: number; categorie: string; libelle: string; montant: number }[]
+  total_retraitements: number
+  ebe_retraite: number | null
+  en_attente: number
+  en_attente_montant: number
+  retraitements: Retraitement[]
+  multiples: { taux_ebe_retraite: number | null; prix_sur_ebe_retraite: number | null; ve_sur_ebe_retraite: number | null }
+}
+
+export interface EbeNormatif {
+  exercices: number[]
+  ponderation: number[]
+  moyenne_ponderee: number
+  moyenne_simple: number
+  dernier: number
+  alerte: string | null
+}
+
+export type RetraitementInput = Partial<Pick<Retraitement, 'categorie' | 'libelle' | 'montant' | 'source' | 'justification' | 'statut'>>
 
 export type KpiKey = 'CA' | 'EBE' | 'RN' | 'TRESO_NETTE' | 'CP' | 'CAF' | 'FCF' | 'DETTE_NETTE'
 
@@ -337,6 +377,10 @@ export const api = {
     request<LocateResult>(`/api/exercises/${exerciseId}/locate?key=${encodeURIComponent(key)}`),
   setOverride: (exerciseId: number, key: string, value: number | null, motif?: string) =>
     request<Company>(`/api/exercises/${exerciseId}/overrides`, json('PATCH', { key, value, motif: motif || null })),
+  addRetraitement: (exerciseId: number, body: RetraitementInput) =>
+    request<Company>(`/api/exercises/${exerciseId}/retraitements`, json('POST', body)),
+  patchRetraitement: (id: number, body: RetraitementInput) => request<Company>(`/api/retraitements/${id}`, json('PATCH', body)),
+  deleteRetraitement: (id: number) => request<Company>(`/api/retraitements/${id}`, json('DELETE')),
   highlight: (t: PdfTarget) => {
     const q = new URLSearchParams()
     for (const k of ['key', 'section', 'code', 'column'] as const) if (t[k]) q.set(k, t[k]!)

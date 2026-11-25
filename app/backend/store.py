@@ -31,6 +31,18 @@ CREATE TABLE IF NOT EXISTS exercises (
     created_at TEXT NOT NULL,
     deleted_at TEXT
 );
+CREATE TABLE IF NOT EXISTS retraitements (
+    id INTEGER PRIMARY KEY,
+    exercise_id INTEGER NOT NULL REFERENCES exercises(id) ON DELETE CASCADE,
+    categorie TEXT NOT NULL,
+    libelle TEXT NOT NULL,
+    montant REAL NOT NULL,
+    source TEXT,
+    justification TEXT,
+    statut TEXT NOT NULL DEFAULT 'propose',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS overrides_history (
     id INTEGER PRIMARY KEY,
     exercise_id INTEGER NOT NULL REFERENCES exercises(id) ON DELETE CASCADE,
@@ -208,6 +220,46 @@ def overrides_history(exercise_id: int) -> list[dict]:
             "ORDER BY id DESC", (exercise_id,)
         ).fetchall()
     return [dict(r) for r in rows]
+
+
+# ---------------------------------------------------------------- retraitements de l'EBE
+RETRAITEMENT_FIELDS = ("categorie", "libelle", "montant", "source", "justification", "statut")
+
+
+def list_retraitements(exercise_id: int) -> list[dict]:
+    with db() as conn:
+        rows = conn.execute("SELECT * FROM retraitements WHERE exercise_id = ? ORDER BY id", (exercise_id,)).fetchall()
+    return [dict(r) for r in rows]
+
+
+def get_retraitement(retraitement_id: int) -> dict | None:
+    with db() as conn:
+        row = conn.execute("SELECT * FROM retraitements WHERE id = ?", (retraitement_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def add_retraitement(exercise_id: int, values: dict) -> int:
+    with db() as conn:
+        return conn.execute(
+            "INSERT INTO retraitements (exercise_id, categorie, libelle, montant, source, justification, statut, "
+            "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (exercise_id, values["categorie"], values["libelle"], values["montant"], values.get("source"),
+             values.get("justification"), values.get("statut", "propose"), now(), now()),
+        ).lastrowid
+
+
+def update_retraitement(retraitement_id: int, values: dict) -> None:
+    fields = {k: v for k, v in values.items() if k in RETRAITEMENT_FIELDS}
+    if not fields:
+        return
+    with db() as conn:
+        conn.execute(f"UPDATE retraitements SET {', '.join(f'{k} = ?' for k in fields)}, updated_at = ? WHERE id = ?",
+                     (*fields.values(), now(), retraitement_id))
+
+
+def delete_retraitement(retraitement_id: int) -> None:
+    with db() as conn:
+        conn.execute("DELETE FROM retraitements WHERE id = ?", (retraitement_id,))
 
 
 def set_bilan(exercise_id: int, bilan: dict) -> None:

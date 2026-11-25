@@ -11,11 +11,12 @@ import { Executive } from './Executive'
 import { GlossaryProvider, Term, TermInfo, useGlossary } from './Glossary'
 import { OverridesCard } from './Missing'
 import { FindInPdfButton, PdfFind } from './PdfFind'
+import { Retraitements } from './Retraitements'
 import { RatioList, RatioSheet, sortRatios, trendOf, TrendText } from './Ratios'
 import { DropZone } from './Upload'
 import { Banner, Button, ButtonGroup, FilterChip, Icon, IconButton, RATING, RatingChip, Tabs } from './ui'
 
-type Tab = 'synthese' | 'comparatif' | 'ratios' | 'liasse' | 'hypotheses'
+type Tab = 'synthese' | 'comparatif' | 'ratios' | 'ebe' | 'liasse' | 'hypotheses'
 
 interface Props {
   company: Company
@@ -131,6 +132,7 @@ export function Dashboard({ company, glossary, busy, onFiles, onChanged, onDelet
                     { value: 'synthese', label: 'Synthèse' },
                     { value: 'comparatif', label: 'Comparatif' },
                     { value: 'ratios', label: 'Tous les ratios' },
+                    { value: 'ebe', label: 'EBE retraité' },
                     { value: 'liasse', label: 'Liasse' },
                     { value: 'hypotheses', label: 'Hypothèses' },
                   ]} />
@@ -150,6 +152,7 @@ export function Dashboard({ company, glossary, busy, onFiles, onChanged, onDelet
                     onOpen={(ratioId, exerciseId) => { setExerciseId(exerciseId); setOpenRatio(ratioId) }} />
                 )}
                 {tab === 'ratios' && <AllRatios company={company} exercise={exercise} families={families} onOpen={setOpenRatio} onFill={fill} />}
+                {tab === 'ebe' && <Retraitements company={company} exercise={exercise} onChanged={onChanged} notify={notify} />}
                 {tab === 'liasse' && <LiasseTab exercise={exercise} onDelete={() => onDeleteExercise(exercise)} onFind={setPdfTarget} />}
                 {tab === 'hypotheses' && (
                   <>
@@ -234,7 +237,7 @@ function ScoreCard({ company, viewed, families, onFamily }: {
           ) : <p>Score impossible : trop peu de ratios calculés.</p>}
           <p className="score-reco"><Icon name="gavel" size={18} />{score.recommandation}</p>
           <p className="score-meta">
-            Indice de confiance {Math.round(score.confiance * 100)} %
+            Confidence Score {Math.round(score.confiance * 100)} %
             {score.note_prix != null && <> · note de prix {Math.round(score.note_prix)} / 100</>}
           </p>
           {history.length > 1 && (

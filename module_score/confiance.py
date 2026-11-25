@@ -90,6 +90,13 @@ def controles_comptables(bilan: Mapping) -> list[Controle]:
     return controles
 
 
+def controles_depuis(resultats) -> list[Controle]:
+    """Convertit les contrôles de module_controles (SCRUM-92) : un contrôle de niveau « error » (extraction
+    probablement fausse) qui échoue est bloquant ; un « warning » baisse la cohérence sans bloquer."""
+    statut = {True: "ok", False: "echec", None: "non_verifiable"}
+    return [Controle(r.id, r.description, statut[r.passed], r.detail, bloquant=r.niveau == "error") for r in resultats]
+
+
 def fiabilite_extraction(donnees: Mapping[str, Mapping]) -> tuple[float, list[str]]:
     """Part des données issues de la liasse réellement lues dans le PDF (ni absentes, ni saisies à la main)."""
     liasse = {k: d for k, d in donnees.items() if d.get("code") or d.get("note") == "Saisi à la main"}
@@ -140,15 +147,18 @@ def niveau(score: float) -> tuple[str, str]:
 
 
 def evaluer_confiance(completude: float, donnees: Mapping[str, Mapping], bilan: Mapping, nb_exercices: int,
-                      aujourd_hui: date | None = None) -> Confiance:
+                      aujourd_hui: date | None = None, controles: list[Controle] | None = None) -> Confiance:
     """Confidence Score d'un exercice.
 
     completude   : part du poids des ratios calculés (ScoreResult.confiance de module_score)
     donnees      : données d'entrée des ratios {clé: {value, code, note...}} (donnees_depuis_liasse + saisies)
     bilan        : liasse extraite de l'exercice
     nb_exercices : nombre d'exercices disponibles pour l'entreprise
+    controles    : contrôles comptables déjà faits (module_controles, via controles_depuis) ; à défaut, les trois
+                   contrôles de base de controles_comptables
     """
-    controles = controles_comptables(bilan)
+    if controles is None:
+        controles = controles_comptables(bilan)
     verifiables = [c for c in controles if c.statut != "non_verifiable"]
     coherence = (sum(c.statut == "ok" for c in verifiables) / len(verifiables)) if verifiables else 0.0
     fiab, rem_fiab = fiabilite_extraction(donnees)

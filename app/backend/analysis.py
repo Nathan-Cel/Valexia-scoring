@@ -11,8 +11,11 @@ from module_ratios.liasse import _cloture_precedente
 from module_ratios.model import Datum
 from module_ratios.registry import Context, MissingData, NotSignificant
 from module_controles import controler
+
+
+from module_ratios import retraitements as rt
 from module_score import calculer_score, config as score_config
-from module_score.confiance import evaluer_confiance
+from module_score.confiance import controles_depuis, evaluer_confiance
 
 # Paramètres saisis par l'utilisateur (absents des liasses)
 USER_PARAMS = {
@@ -199,6 +202,7 @@ def _exercise_view(ex_row: dict, precedent: dict | None, params: dict, nb_exerci
         }
 
     notes = list(ex_row["notes"])
+    controles_conf = None   # extraction vide : le Confidence Score refait ses contrôles de base
     structure = _structure(bilan)
     if structure["total_actif"] == 0 and bilan["compte_resultat"]["FL"]["valeur"] == 0:
         notes.insert(0, {"level": "error", "code": "extraction_vide",
@@ -206,6 +210,7 @@ def _exercise_view(ex_row: dict, precedent: dict | None, params: dict, nb_exerci
     else:
         # contrôles comptables (SCRUM-92) : chaque incohérence est signalée, les erreurs en tête
         controles = controler(bilan, precedent["bilan"] if precedent else None)
+        controles_conf = controles_depuis(controles)
         def note(c):
             conseil = ("Vérifier les montants dans l'onglet Liasse." if c.niveau == "error"
                        else "À vérifier : l'écart peut avoir une explication comptable.")
@@ -240,7 +245,7 @@ def _exercise_view(ex_row: dict, precedent: dict | None, params: dict, nb_exerci
 
     treso, cbc = _safe(ctx, "TRESO"), _safe(ctx, "CBC")
     return {
-        "score": _avec_confiance(_score_view(resultats), data, bilan, nb_exercices),
+        "score": _avec_confiance(_score_view(resultats), data, bilan, nb_exercices, controles_conf),
         "id": ex_row["id"],
         "exercice": bilan["exercice"],
         "date_cloture": bilan["date_cloture"],
@@ -270,6 +275,7 @@ def _exercise_view(ex_row: dict, precedent: dict | None, params: dict, nb_exerci
         "values": values,
         "overrides": overrides,
         "overrides_history": ex_row.get("history", []),
+        "ebe": _ebe_view(ex_row.get("retraitements", []), ctx, merged),
         "pages": bilan.get("pages", {}),
         "limites": _limites(notes, counts, merged, params, overrides),
         "liasse": {k: bilan[k] for k in ("actif", "passif", "compte_resultat", "annexes")},
@@ -300,9 +306,9 @@ def _limites(notes: list[dict], counts: dict, merged: dict, params: dict, overri
 INDICATIF = " (indicatif : données incomplètes)"
 
 
-def _avec_confiance(score: dict, data: dict, bilan: dict, nb_exercices: int) -> dict:
+def _avec_confiance(score: dict, data: dict, bilan: dict, nb_exercices: int, controles=None) -> dict:
     """Remplace l'ancien indice (simple complétude) par le Confidence Score à 4 dimensions."""
-    conf = evaluer_confiance(score["confiance"], data, bilan, nb_exercices)
+    conf = evaluer_confiance(score["confiance"], data, bilan, nb_exercices, controles=controles)
     reco = score["recommandation"].removesuffix(INDICATIF)
     indicatif = conf.score < score_config.SEUIL_CONFIANCE
     if conf.bloquants:
@@ -311,6 +317,13 @@ def _avec_confiance(score: dict, data: dict, bilan: dict, nb_exercices: int) -> 
         reco += INDICATIF
     return {**score, "completude": score["confiance"], "confiance": conf.score, "indicatif": indicatif,
             "recommandation": reco, "confiance_detail": conf.to_dict()}
+
+
+def _ebe_view(retraitements: list[dict], ctx: Context, params: dict) -> dict:
+    """EBE comptable, retraitements saisis, tableau de passage et ratios recalculés sur l'EBE retraité."""
+    passage = rt.tableau_de_passage(_safe(ctx, "EBE"), retraitements)
+    return {**passage, "retraitements": retraitements,
+            "multiples": rt.multiples(passage["ebe_retraite"], _safe(ctx, "CA"), params.get("PRIX"), _safe(ctx, "DETTE_NETTE"))}
 
 
 def _score_view(resultats: dict) -> dict:
@@ -379,6 +392,8 @@ def company_view(company: dict, exercises: list[dict]) -> dict:
         "catalog": catalog(),
         "exercises": views,
         "resume": resume_executif(views, params),
+        "ebe_normatif": rt.ebe_normatif([(v["exercice"], v["ebe"]["ebe_retraite"]) for v in views]),
+        "categories_retraitement": rt.CATEGORIES,
     }
 
 

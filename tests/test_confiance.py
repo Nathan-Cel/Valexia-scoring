@@ -120,3 +120,26 @@ def test_bilan_desequilibre_bloque_la_recommandation():
     c = evaluer_confiance(1.0, donnees(), liasse(passif__EE__valeur=900), 3, AUJOURD_HUI)
     assert len(c.bloquants) == 1 and "Bilan équilibré" in c.bloquants[0]
     assert c.dimensions["coherence"] == pytest.approx(2 / 3, abs=1e-3)  # arrondi à 3 décimales
+
+
+# ------------------------------------------------------------------ contrôles de module_controles (SCRUM-92)
+def test_controles_de_module_controles_remplacent_les_controles_de_base():
+    from module_ratios.model import CheckResult
+    from module_score.confiance import controles_depuis
+    externes = controles_depuis([
+        CheckResult("actif_passif", "Total actif = total passif", True, "ok", "error"),
+        CheckResult("capitaux_n1", "Variation des capitaux propres", False, "écart 500 €", "warning"),
+        CheckResult("report_n1", "Report à nouveau N-1", None, "2058-C absent", "warning"),
+    ])
+    c = evaluer_confiance(1.0, donnees(), liasse(passif__EE__valeur=900), 3, AUJOURD_HUI, controles=externes)
+    assert [x.id for x in c.controles] == ["actif_passif", "capitaux_n1", "report_n1"]
+    assert c.dimensions["coherence"] == pytest.approx(0.5)   # 1 réussi sur 2 vérifiables
+    assert c.bloquants == []                                 # un « warning » ne bloque pas
+
+
+def test_controle_externe_de_niveau_error_en_echec_bloque():
+    from module_ratios.model import CheckResult
+    from module_score.confiance import controles_depuis
+    externes = controles_depuis([CheckResult("actif_passif", "Total actif = total passif", False, "écart 10 €", "error")])
+    c = evaluer_confiance(1.0, donnees(), liasse(), 3, AUJOURD_HUI, controles=externes)
+    assert c.bloquants == ["Total actif = total passif : écart 10 €"]
