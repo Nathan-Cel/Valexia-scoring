@@ -8,7 +8,20 @@ Valeurs clés (calculées à la main, utilisées dans les tests) :
 """
 from __future__ import annotations
 
+import shutil
+import subprocess
+
 import pytest
+
+
+def poppler_disponible() -> bool:
+    """pdftotext de poppler (option -bbox) : nécessaire aux tests qui lisent les vrais PDF."""
+    exe = shutil.which("pdftotext")
+    if not exe:
+        return False
+    # le pdftotext fourni avec Git pour Windows est xpdf : il ne connaît pas -bbox
+    aide = subprocess.run([exe, "-h"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return "-bbox" in aide.stdout + aide.stderr
 
 ENTREPRISE_SAINE = {
     # --- Compte de résultat ---

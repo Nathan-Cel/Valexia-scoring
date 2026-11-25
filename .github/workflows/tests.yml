@@ -1,0 +1,46 @@
+# Tests automatiques : à chaque push (toutes les branches) et sur chaque pull request vers main.
+# Une branche dont les tests échouent ne doit pas être fusionnée.
+name: Tests
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Tests Python (unitaires + intégration sur les PDF ENTREPRISE-A)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: poppler (pdftotext -bbox, pdftoppm)
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: pip install -r requirements.txt
+      - name: pytest
+        # -rs : affiche les tests ignorés ; aucun ne doit l'être ici, poppler étant installé
+        run: python -m pytest -rs
+
+  frontend:
+    name: Frontend (TypeScript + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: app/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build

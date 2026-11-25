@@ -12,28 +12,18 @@ Lancer seulement eux : python -m pytest -m integration
 from __future__ import annotations
 
 import csv
-import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
+from conftest import poppler_disponible
 
 ROOT = Path(__file__).resolve().parent.parent
 PDF = {2022: ROOT / "testing_doc" / "BILAN 2021  2022.pdf", 2023: ROOT / "testing_doc" / "BILAN 2022  2023.pdf"}
 
 
-def _poppler_disponible() -> bool:
-    exe = shutil.which("pdftotext")
-    if not exe:
-        return False
-    # le pdftotext fourni avec Git pour Windows est xpdf : il ne connaît pas -bbox
-    aide = subprocess.run([exe, "-h"], capture_output=True, text=True, encoding="utf-8", errors="replace")
-    return "-bbox" in aide.stdout + aide.stderr
-
-
 pytestmark = [
     pytest.mark.integration,
-    pytest.mark.skipif(not _poppler_disponible(), reason="poppler (pdftotext -bbox) introuvable"),
+    pytest.mark.skipif(not poppler_disponible(), reason="poppler (pdftotext -bbox) introuvable"),
 ]
 
 
