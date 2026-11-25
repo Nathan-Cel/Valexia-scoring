@@ -5,7 +5,7 @@ par M. Akbi (atelier de pondération AHP). Elles sont regroupées ici pour être
 """
 from __future__ import annotations
 
-VERSION = "0.1.0-provisoire"
+VERSION = "0.1.0"
 
 # ---------------------------------------------------------------------------------------------------------------
 # 1. Notation de chaque ratio sur 0-100

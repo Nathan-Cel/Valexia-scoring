@@ -221,7 +221,6 @@ function ScoreCard({ company, viewed, families, onFamily }: {
           <span className="score-max">/ 100</span>
         </div>
         <div className="score-text">
-          <span className="assist-chip" title={`Paramètres ${score.version}`}><Icon name="science" size={18} />Provisoire · en attente de validation</span>
           <h2>VALEXIA Score <span className="score-year">exercice {latest.exercice}</span></h2>
           {score.classe && tone ? (
             <span className={`rating rating-${tone} score-class`}>

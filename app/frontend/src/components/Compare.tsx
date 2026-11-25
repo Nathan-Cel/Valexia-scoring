@@ -99,7 +99,7 @@ export function Compare({ company, families, onOpen }: {
           </thead>
           <tbody>
             <tr className="cmp-score">
-              <th scope="row">VALEXIA Score <span className="muted">(provisoire)</span></th>
+              <th scope="row">VALEXIA Score</th>
               {cols.map((e) => (
                 <td key={e.id} className="num"><strong>{note(e.score.score)}</strong>{e.score.classe && <span className="cmp-class">{e.score.classe}</span>}</td>
               ))}
