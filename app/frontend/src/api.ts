@@ -123,6 +123,7 @@ export interface ValexiaScore {
   note_prix: number | null
   version: string
   familles: FamilyScore[]
+  notes_p1: NoteP1[]
 }
 
 export interface Exercise {
@@ -135,7 +136,7 @@ export interface Exercise {
   n1_id: number | null
   notes: Note[]
   counts: Record<Status, number>
-  kpis: Record<'CA' | 'EBE' | 'RN' | 'TRESO_NETTE' | 'CP', number | null>
+  kpis: Record<KpiKey, number | null>
   sig: { key: string; label: string; value: number | null }[]
   structure: { actif: Segment[]; passif: Segment[]; total_actif: number; total_passif: number }
   ratios: Record<string, RatioValue>
@@ -157,6 +158,33 @@ export interface Company {
   params: Params
   catalog: RatioMeta[]
   exercises: Exercise[]
+  resume: ExecutiveSummary | null
+}
+
+export type KpiKey = 'CA' | 'EBE' | 'RN' | 'TRESO_NETTE' | 'CP' | 'CAF' | 'FCF' | 'DETTE_NETTE'
+
+export interface NoteP1 { id: string; nom: string; famille: string; note: number; valeur: number | null }
+
+export type TrendLevel = 'amelioration_forte' | 'amelioration' | 'stable' | 'degradation' | 'degradation_forte'
+
+/** Executive Summary du dernier exercice (règles provisoires, calculées par le serveur). */
+export interface ExecutiveSummary {
+  exercice: number
+  nb_exercices: number
+  scores: { exercice: number; score: number | null; classe: ScoreClass | null }[]
+  tendance: {
+    depuis: number
+    delta: number | null
+    niveau: TrendLevel | null
+    signaux: { key: KpiKey; label: string; sens: 'hausse' | 'baisse'; qualite: 'good' | 'bad'; avant: number; apres: number }[]
+    ruptures: string[]
+  } | null
+  confiance: number
+  indicatif: boolean
+  forces: NoteP1[]
+  risques: ({ type: 'garde-fou'; texte: string } | ({ type: 'ratio' } & NoteP1))[]
+  verifications: { texte: string; source: string }[]
+  seuils: { tendance: [number, number]; force: number; risque: number }
 }
 
 export interface UploadResult {

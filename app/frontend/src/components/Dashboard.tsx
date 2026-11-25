@@ -4,9 +4,10 @@
 //   3. Détail d'un ratio (feuille latérale) : calcul décomposé jusqu'à la liasse
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react'
 import { api, ApiError, type Company, type Exercise, type Family, type Glossary, type ParamKey, type Rating, type RatioMeta, type ScoreClass, type ValexiaScore } from '../api'
-import { dateFr, euros, eurosCompact, formatDelta, formatRatio, siretFr } from '../format'
+import { dateFr, euros, formatRatio, siretFr } from '../format'
 import { EvolutionChart, SigChart, StructureChart } from './Charts'
 import { Compare } from './Compare'
+import { Executive } from './Executive'
 import { GlossaryProvider, Term, TermInfo } from './Glossary'
 import { OverridesCard } from './Missing'
 import { RatioList, RatioSheet, sortRatios, trendOf, TrendText } from './Ratios'
@@ -26,13 +27,6 @@ interface Props {
   notify: (message: string, level?: 'error') => void
 }
 
-const KPIS = [
-  { key: 'CA', label: 'Chiffre d’affaires' },
-  { key: 'EBE', label: 'EBE' },
-  { key: 'RN', label: 'Résultat net' },
-  { key: 'TRESO_NETTE', term: 'R10.3', label: 'Trésorerie nette' },
-  { key: 'CP', label: 'Capitaux propres' },
-] as const
 
 const PARAM_KEYS = { PRIX: 1, WACC: 1, FCF_PREV: 1 }
 
@@ -177,30 +171,13 @@ export function Dashboard({ company, glossary, busy, onFiles, onChanged, onDelet
 function Synthese({ company, exercise, families, onFamily, onFill }: {
   company: Company; exercise: Exercise; families: Family[]; onFamily: (id: string) => void; onFill: (key: string | null, ratioId?: string) => void
 }) {
-  const previous = company.exercises.find((e) => e.id === exercise.n1_id)
   const fillable = company.catalog.filter((m) => exercise.ratios[m.id].saisie === 'parametre').length
 
   return (
     <div className="synthese">
       <ScoreCard company={company} viewed={exercise} families={families} onFamily={onFamily} />
 
-      <section className="kpis" aria-label="Chiffres clés">
-        {KPIS.map((k) => {
-          const now = exercise.kpis[k.key]
-          const before = previous?.kpis[k.key]
-          const delta = now != null && before != null ? formatDelta(now, before, 'eur') : null
-          const quality = now == null || before == null || now === before ? 'neutral' : now > before ? 'good' : 'bad'
-          return (
-            <div className="kpi" key={k.key} title={now == null ? undefined : euros(now)}>
-              <Term k={'term' in k ? k.term : k.key} className="kpi-label">{k.label}</Term>
-              <span className="kpi-value">{eurosCompact(now)}</span>
-              {delta
-                ? <span className={`trend trend-${quality}`}><Icon name={quality === 'good' ? 'arrow_upward' : quality === 'bad' ? 'arrow_downward' : 'arrow_forward'} size={16} />{delta}<span className="trend-vs"> vs {previous!.exercice}</span></span>
-                : <span className="trend trend-neutral">{now == null ? 'Non disponible' : 'Pas d’exercice N-1'}</span>}
-            </div>
-          )
-        })}
-      </section>
+      {company.resume && <Executive company={company} resume={company.resume} />}
 
       <div className="section-head">
         <h2>Diagnostic par thème</h2>
