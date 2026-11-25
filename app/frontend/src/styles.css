@@ -681,3 +681,31 @@ a.icon-btn { text-decoration: none; position: relative; }
 .params + .params { margin-top: 0; }
 
 .missing-help + .sheet-definition { margin-top: 16px; }
+
+/* ---------------------------------------------------------------- comparatif des exercices */
+.cmp th, .cmp td { vertical-align: middle; }
+.cmp thead th { position: sticky; top: 0; background: var(--md-sys-color-surface-container-low); z-index: 1; }
+.cmp th[scope="row"] { font: var(--md-sys-typescale-body-medium); color: var(--md-sys-color-on-surface); white-space: normal; padding: 8px 12px; border-top: 1px solid var(--md-sys-color-outline-variant); }
+.cmp td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; padding: 4px 8px; }
+.cmp-name { min-width: 220px; }
+.cmp-name > span:first-child { display: block; }
+.cmp-meta { display: inline-flex; gap: 8px; align-items: center; font: var(--md-sys-typescale-label-small); color: var(--md-sys-color-on-surface-variant); margin-top: 2px; }
+.cmp-cell { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: var(--md-sys-shape-corner-small); color: var(--md-sys-color-on-surface); font: inherit; font-variant-numeric: tabular-nums; }
+.cmp-cell:hover, .cmp-cell:focus-visible { background: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent); }
+.cmp-cell-off { color: var(--md-sys-color-on-surface-variant); font-style: italic; }
+.cmp-dot { display: inline-flex; }
+.cmp-good { color: var(--md-custom-color-success); }
+.cmp-medium { color: var(--md-custom-color-warning, #8a5a00); }
+.cmp-bad { color: var(--md-sys-color-error); }
+.cmp-family th, .cmp-score th { border-top: 1px solid var(--md-sys-color-outline-variant); }
+.cmp-family th, .cmp-family td { background: var(--md-sys-color-surface-container); padding-top: 12px; padding-bottom: 12px; }
+.cmp-family th { font: var(--md-sys-typescale-title-small) !important; }
+.cmp-family td { font: var(--md-sys-typescale-title-small); color: var(--md-sys-color-on-surface); }
+.cmp-family small { font: var(--md-sys-typescale-label-small); color: var(--md-sys-color-on-surface-variant); margin-left: 2px; }
+.cmp-score th, .cmp-score td { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); padding-top: 14px; padding-bottom: 14px; }
+.cmp-score th { font: var(--md-sys-typescale-title-medium) !important; color: var(--md-sys-color-on-primary-container) !important; }
+.cmp-score .muted { color: inherit; opacity: .7; font: var(--md-sys-typescale-label-medium); }
+.cmp-score strong { font: var(--md-sys-typescale-title-large); }
+.cmp-score .trend { color: inherit; }
+.cmp-class { margin-left: 6px; font: var(--md-sys-typescale-label-medium); padding: 1px 6px; border-radius: var(--md-sys-shape-corner-extra-small); background: color-mix(in srgb, currentColor 14%, transparent); }
+.cmp-spark-col { width: 96px; }
