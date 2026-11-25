@@ -10,6 +10,7 @@ from module_ratios.glossaire import DEFINITIONS, FAMILLES, SEUILS, UNITES, appre
 from module_ratios.liasse import _cloture_precedente
 from module_ratios.model import Datum
 from module_ratios.registry import Context, MissingData, NotSignificant
+from module_controles import controler
 from module_score import calculer_score, config as score_config
 
 # Paramètres saisis par l'utilisateur (absents des liasses)
@@ -201,11 +202,17 @@ def _exercise_view(ex_row: dict, precedent: dict | None, params: dict) -> dict:
     if structure["total_actif"] == 0 and bilan["compte_resultat"]["FL"]["valeur"] == 0:
         notes.insert(0, {"level": "error", "code": "extraction_vide",
                          "message": "Aucun montant n'a été lu sur ce bilan : l'extraction a probablement échoué."})
-    elif structure["total_actif"] != structure["total_passif"]:
-        notes.insert(0, {"level": "error", "code": "desequilibre",
-                         "message": f"Extraction suspecte : total actif ({structure['total_actif']:,} €) ≠ total passif "
-                                    f"({structure['total_passif']:,} €). Vérifier les montants dans l'onglet Liasse."
-                                    .replace(",", " ")})
+    else:
+        # contrôles comptables (SCRUM-92) : chaque incohérence est signalée, les erreurs en tête
+        controles = controler(bilan, precedent["bilan"] if precedent else None)
+        def note(c):
+            conseil = ("Vérifier les montants dans l'onglet Liasse." if c.niveau == "error"
+                       else "À vérifier : l'écart peut avoir une explication comptable.")
+            return {"level": c.niveau, "code": f"controle_{c.id}",
+                    "message": f"Contrôle comptable non vérifié : {c.description} ({c.detail}). {conseil}"}
+        echecs = [c for c in controles if c.passed is False]
+        notes[:0] = [note(c) for c in echecs if c.niveau == "error"]
+        notes += [note(c) for c in echecs if c.niveau != "error"]
     if bilan["duree_mois"] is None:
         notes.append({"level": "warning", "code": "duree_inconnue",
                       "message": "Durée de l'exercice illisible : les ratios sont calculés pour 12 mois."})

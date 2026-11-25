@@ -67,6 +67,7 @@ class CheckResult:
     description: str
     passed: bool | None   # None : contrôle impossible faute de données
     detail: str
+    niveau: str = "error"  # "error" : extraction suspecte ; "warning" : à vérifier (peut avoir une explication)
 
     def to_dict(self) -> dict:
         return asdict(self)

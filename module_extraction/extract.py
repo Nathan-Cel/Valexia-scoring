@@ -172,7 +172,20 @@ COMPTE_RESULTAT_SUITE = {
 ANNEXES = {
     "2054": {"ØJ": "Acquisitions, créations, apports et virements - Total général"},
     "2057": {"VU": "Créances à 1 an au plus - Total", "VZ": "Dettes à 1 an au plus - Total"},
-    "2058-C": {"ZE": "Dividendes"},
+    "2058-C": {
+        # origines: report à nouveau and result of the previous exercise (N-1 figures, used by the N/N-1 checks)
+        "ØC": "Report à nouveau figurant au bilan de l'exercice antérieur",
+        "ØD": "Résultat de l'exercice précédent",
+        "ØE": "Prélèvements sur les réserves",
+        "ØF": "Total des origines",
+        # affectations of that result
+        "ZB": "Affectation aux réserves légales",
+        "ZD": "Affectation aux autres réserves",
+        "ZE": "Dividendes",
+        "ZF": "Autres répartitions",
+        "ZG": "Report à nouveau",
+        "ZH": "Total des affectations",
+    },
     "2059-E": {"YP": "Effectif moyen du personnel"},
 }
 
