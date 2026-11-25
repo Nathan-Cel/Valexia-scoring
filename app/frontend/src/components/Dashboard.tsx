@@ -3,13 +3,14 @@
 //   2. Famille : les ratios de la famille en liste, avec son graphique
 //   3. Détail d'un ratio (feuille latérale) : calcul décomposé jusqu'à la liasse
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react'
-import { api, ApiError, type Company, type Exercise, type Family, type Glossary, type ParamKey, type Rating, type RatioMeta, type ScoreClass, type ValexiaScore } from '../api'
+import { api, ApiError, type Company, type Exercise, type Family, type Glossary, type ParamKey, type PdfTarget, type Rating, type RatioMeta, type ScoreClass, type ValexiaScore } from '../api'
 import { dateFr, euros, formatRatio, formatTerm, siretFr } from '../format'
 import { EvolutionChart, SigChart, StructureChart } from './Charts'
 import { Compare } from './Compare'
 import { Executive } from './Executive'
 import { GlossaryProvider, Term, TermInfo, useGlossary } from './Glossary'
 import { OverridesCard } from './Missing'
+import { FindInPdfButton, PdfFind } from './PdfFind'
 import { RatioList, RatioSheet, sortRatios, trendOf, TrendText } from './Ratios'
 import { DropZone } from './Upload'
 import { Banner, Button, ButtonGroup, FilterChip, Icon, IconButton, RATING, RatingChip, Tabs } from './ui'
@@ -42,6 +43,7 @@ export function Dashboard({ company, glossary, busy, onFiles, onChanged, onDelet
   const [openRatio, setOpenRatio] = useState<string | null>(null)
   const [focusParam, setFocusParam] = useState<ParamKey | null>(null)
   const [renaming, setRenaming] = useState(false)
+  const [pdfTarget, setPdfTarget] = useState<PdfTarget | null>(null)
   const top = useRef<HTMLDivElement>(null)
 
   const exercise = company.exercises.find((e) => e.id === exerciseId) ?? company.exercises[company.exercises.length - 1]
@@ -74,7 +76,7 @@ export function Dashboard({ company, glossary, busy, onFiles, onChanged, onDelet
 
   return (
     <GlossaryProvider glossary={glossary} exercise={exercise ?? null} catalog={company.catalog}
-      onOpenRatio={setOpenRatio} onEditParam={fill}>
+      onOpenRatio={setOpenRatio} onEditParam={fill} onShowInPdf={setPdfTarget}>
       <DropZone onFiles={onFiles} disabled={busy} className="dashboard">
         {(over, browse) => (
           <>
@@ -148,7 +150,7 @@ export function Dashboard({ company, glossary, busy, onFiles, onChanged, onDelet
                     onOpen={(ratioId, exerciseId) => { setExerciseId(exerciseId); setOpenRatio(ratioId) }} />
                 )}
                 {tab === 'ratios' && <AllRatios company={company} exercise={exercise} families={families} onOpen={setOpenRatio} onFill={fill} />}
-                {tab === 'liasse' && <LiasseTab exercise={exercise} onDelete={() => onDeleteExercise(exercise)} />}
+                {tab === 'liasse' && <LiasseTab exercise={exercise} onDelete={() => onDeleteExercise(exercise)} onFind={setPdfTarget} />}
                 {tab === 'hypotheses' && (
                   <>
                     <ParamsTab company={company} focus={focusParam} onChanged={onChanged} notify={notify} />
@@ -158,6 +160,7 @@ export function Dashboard({ company, glossary, busy, onFiles, onChanged, onDelet
 
                 {meta && <RatioSheet meta={meta} exercise={exercise} company={company} onClose={() => setOpenRatio(null)}
                   onFill={() => fill(exercise.ratios[meta.id].missing_key)} onChanged={onChanged} notify={notify} />}
+                {pdfTarget && <PdfFind target={pdfTarget} onClose={() => setPdfTarget(null)} />}
               </>
             )}
           </>
@@ -441,7 +444,7 @@ const SECTIONS = [
 
 const LIMIT_ICON = { error: 'error', warning: 'warning', info: 'info' } as const
 
-function LiasseTab({ exercise, onDelete }: { exercise: Exercise; onDelete: () => void }) {
+function LiasseTab({ exercise, onDelete, onFind }: { exercise: Exercise; onDelete: () => void; onFind: (t: PdfTarget) => void }) {
   const { glossary } = useGlossary()
   const unitOf = (key: string) => glossary?.terms[key]?.unit ?? 'eur'
   const [section, setSection] = useState<(typeof SECTIONS)[number]['key']>('actif')
@@ -504,8 +507,8 @@ function LiasseTab({ exercise, onDelete }: { exercise: Exercise; onDelete: () =>
         <table className="data">
           <thead>
             {section === 'actif'
-              ? <tr><th>Code</th><th>Ligne</th><th className="num">Brut</th><th className="num">Amort. et dépréc.</th><th className="num">Net</th><th className="num">Page</th></tr>
-              : <tr><th>Code</th><th>Ligne</th><th className="num">Montant</th><th className="num">Page</th></tr>}
+              ? <tr><th>Code</th><th>Ligne</th><th className="num">Brut</th><th className="num">Amort. et dépréc.</th><th className="num">Net</th><th className="num">Dans le PDF</th></tr>
+              : <tr><th>Code</th><th>Ligne</th><th className="num">Montant</th><th className="num">Dans le PDF</th></tr>}
           </thead>
           <tbody>
             {shown.length === 0 && <tr><td colSpan={6} className="muted">Toutes les lignes de ce formulaire sont vides.</td></tr>}
@@ -517,7 +520,8 @@ function LiasseTab({ exercise, onDelete }: { exercise: Exercise; onDelete: () =>
                   ? <><td className="num">{cell(l.brut)}</td><td className="num">{cell(l.amort)}</td><td className="num">{cell(l.net)}</td></>
                   : <td className="num">{section === 'annexes' && code === 'YP' && l.valeur != null ? l.valeur : cell(l.valeur)}</td>}
                 <td className="num">{l.page
-                  ? <a className="page-link" href={api.pdfUrl(exercise.id, l.page)} target="_blank" rel="noreferrer" title={`Ouvrir le PDF à la page ${l.page}`}>{l.page}<Icon name="open_in_new" size={14} /></a>
+                  ? <FindInPdfButton compact page={l.page}
+                    onClick={() => onFind({ exerciseId: exercise.id, section, code, title: `${code} · ${l.label}` })} />
                   : '—'}</td>
               </tr>
             ))}
