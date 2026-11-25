@@ -273,6 +273,29 @@ const json = (method: string, body?: unknown): RequestInit => ({
   body: body === undefined ? undefined : JSON.stringify(body),
 })
 
+/** Donnée (ou ligne de liasse) à montrer surlignée dans son PDF. */
+export interface PdfTarget {
+  exerciseId: number
+  key?: string
+  section?: string
+  code?: string
+  column?: string
+  title: string
+}
+
+export interface HighlightBox { x0: number; y0: number; x1: number; y1: number; kind: 'value' | 'label' | 'code'; code: string }
+
+export interface HighlightResult {
+  page: number
+  width: number
+  height: number
+  boxes: HighlightBox[]
+  codes: { code: string; label: string | null; value: number | null }[]
+  form: string | null
+  fichier: string
+  exercice: number | null
+}
+
 export const MAX_PDF_BYTES = 30 * 1024 * 1024
 
 export const api = {
@@ -297,6 +320,12 @@ export const api = {
     request<LocateResult>(`/api/exercises/${exerciseId}/locate?key=${encodeURIComponent(key)}`),
   setOverride: (exerciseId: number, key: string, value: number | null, motif?: string) =>
     request<Company>(`/api/exercises/${exerciseId}/overrides`, json('PATCH', { key, value, motif: motif || null })),
+  highlight: (t: PdfTarget) => {
+    const q = new URLSearchParams()
+    for (const k of ['key', 'section', 'code', 'column'] as const) if (t[k]) q.set(k, t[k]!)
+    return request<HighlightResult>(`/api/exercises/${t.exerciseId}/highlight?${q}`)
+  },
+  pageImageUrl: (exerciseId: number, page: number) => `/api/exercises/${exerciseId}/pages/${page}.png`,
   pdfUrl: (exerciseId: number, page?: number) => `/api/exercises/${exerciseId}/pdf` + (page ? `#page=${page}` : ''),
   csvUrl: (companyId: number, exerciseId?: number) =>
     `/api/companies/${companyId}/export.csv` + (exerciseId ? `?exercise_id=${exerciseId}` : ''),

@@ -25,7 +25,7 @@ from pydantic import BaseModel  # noqa: E402
 
 from module_ratios import FIELDS  # noqa: E402
 
-from . import analysis, locate, store  # noqa: E402
+from . import analysis, highlight, locate, store  # noqa: E402
 
 log = logging.getLogger("valexia")
 MAX_PDF_BYTES = 30 * 1024 * 1024
@@ -282,6 +282,45 @@ def set_override(exercise_id: int, body: OverrideIn):
         store.set_overrides(exercise_id, overrides,
                             {"key": body.key, "ancienne": ancienne, "nouvelle": body.value, "motif": motif})
     return _view(row["company_id"])
+
+
+# ---------------------------------------------------------------- donnée surlignée dans le PDF
+def _exercise_pdf(exercise_id: int) -> tuple[dict, str]:
+    row = store.get_exercise(exercise_id)
+    if row is None:
+        raise HTTPException(404, "Cet exercice n'existe plus.")
+    try:
+        return row, highlight.pdf_path(store.PDF_DIR, row["pdf_file"])
+    except highlight.HighlightError as exc:
+        raise HTTPException(404, str(exc))
+
+
+@app.get("/api/exercises/{exercise_id}/highlight")
+def highlight_value(exercise_id: int, key: str | None = None, section: str | None = None, code: str | None = None,
+                    column: str | None = None):
+    """Page du PDF où se lit une donnée (ou une ligne de liasse) et rectangles à surligner."""
+    row, path = _exercise_pdf(exercise_id)
+    try:
+        return {**highlight.surligner(path, row["bilan"], key=key, section=section, code=code, column=column),
+                "fichier": row["filename"], "exercice": row["bilan"].get("exercice")}
+    except highlight.HighlightError as exc:
+        raise HTTPException(422, str(exc))
+    except FileNotFoundError:
+        raise HTTPException(503, "pdftotext est introuvable (sudo apt install poppler-utils).")
+    except subprocess.CalledProcessError:
+        raise HTTPException(422, "Ce PDF ne peut plus être lu (fichier corrompu).")
+
+
+@app.get("/api/exercises/{exercise_id}/pages/{page}.png")
+def page_image(exercise_id: int, page: int):
+    _, path = _exercise_pdf(exercise_id)
+    try:
+        png = highlight.rendre_page(path, page)
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        raise HTTPException(422, "Impossible d'afficher cette page.")
+    if not png:
+        raise HTTPException(404, "Page introuvable.")
+    return Response(png, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
 
 
 # ---------------------------------------------------------------- fichiers

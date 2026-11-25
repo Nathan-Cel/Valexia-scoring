@@ -1,7 +1,8 @@
 // Glossaire cliquable : tout terme financier ouvre une info-bulle enrichie M3 (définition, valeur, calcul, lecture).
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { api, type Exercise, type Glossary, type RatioMeta, type Term as TermData, type ValueSource } from '../api'
+import type { Exercise, Glossary, PdfTarget, RatioMeta, Term as TermData, ValueSource } from '../api'
 import { formatRatio, formatTerm } from '../format'
+import { FindInPdfButton } from './PdfFind'
 import { Button, Icon, IconButton, RatingChip } from './ui'
 
 const KIND = { donnee: 'Donnée de la liasse', agregat: 'Agrégat calculé', parametre: 'Paramètre d’analyse', ratio: 'Ratio' }
@@ -14,6 +15,7 @@ interface GlossaryApi {
   open: (key: string, anchor: HTMLElement) => void
   onOpenRatio: (id: string) => void
   onEditParam: (key: string) => void
+  onShowInPdf: (target: PdfTarget) => void
 }
 
 const Ctx = createContext<GlossaryApi | null>(null)
@@ -94,7 +96,7 @@ export function FormulaTree({ formula, depth = 0 }: { formula: string; depth?: n
 }
 
 function TreeRow({ k, depth }: { k: string; depth: number }) {
-  const { glossary, exercise } = useGlossary()
+  const { glossary, exercise, onShowInPdf } = useGlossary()
   const [open, setOpen] = useState(false)
   const term = glossary!.terms[k]
   const { text, source } = termValue(k, exercise, glossary!)
@@ -107,11 +109,11 @@ function TreeRow({ k, depth }: { k: string; depth: number }) {
         {expandable
           ? <IconButton icon="chevron_right" label={open ? `Replier ${term.label}` : `Déplier ${term.label}`} className={`tree-toggle ${open ? 'on' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open} />
           : <span className="tree-leaf" aria-hidden="true" />}
-        <span className="tree-label"><Term k={k} />{origin && <span className="tree-source">{origin}
+        <span className="tree-label"><Term k={k} />{origin && <span className="tree-source">{origin}</span>}
           {source?.page != null && source.pdf_exercise != null && (
-            <> · <a className="page-link" href={api.pdfUrl(source.pdf_exercise, source.page)} target="_blank" rel="noreferrer"
-              title={`Ouvrir ${source.document ?? 'le PDF'} à la page ${source.page}`}>page {source.page}<Icon name="open_in_new" size={14} /></a></>
-          )}</span>}</span>
+            <FindInPdfButton page={source.page}
+              onClick={() => onShowInPdf({ exerciseId: source.pdf_exercise!, key: k, title: term.label })} />
+          )}</span>
         <span className="tree-value">{text}</span>
       </div>
       {open && term.formula && (
@@ -245,17 +247,18 @@ function RichTooltip({ stack, anchor, onPush, onBack, onClose }: {
   )
 }
 
-export function GlossaryProvider({ glossary, exercise, catalog, onOpenRatio, onEditParam, children }: {
+export function GlossaryProvider({ glossary, exercise, catalog, onOpenRatio, onEditParam, onShowInPdf, children }: {
   glossary: Glossary | null; exercise: Exercise | null; catalog: RatioMeta[]
-  onOpenRatio: (id: string) => void; onEditParam: (key: string) => void; children: ReactNode
+  onOpenRatio: (id: string) => void; onEditParam: (key: string) => void; onShowInPdf: (target: PdfTarget) => void
+  children: ReactNode
 }) {
   const [state, setState] = useState<{ stack: string[]; anchor: HTMLElement } | null>(null)
   const open = useCallback((key: string, anchor: HTMLElement) => setState({ stack: [key], anchor }), [])
   const close = useCallback(() => {
     setState((s) => { if (s?.anchor.isConnected) s.anchor.focus(); return null })
   }, [])
-  const api = useMemo(() => ({ glossary, exercise, catalog, open, onOpenRatio, onEditParam }),
-    [glossary, exercise, catalog, open, onOpenRatio, onEditParam])
+  const api = useMemo(() => ({ glossary, exercise, catalog, open, onOpenRatio, onEditParam, onShowInPdf }),
+    [glossary, exercise, catalog, open, onOpenRatio, onEditParam, onShowInPdf])
   return (
     <Ctx.Provider value={api}>
       {children}
