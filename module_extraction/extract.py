@@ -304,7 +304,7 @@ THOUSANDS_GAP = 4  # max horizontal gap (pt) between digit groups of the same nu
 
 def read_pages(pdf_path):
     """Return each page as a list of words (x_min, y_center, x_max, text)."""
-    xhtml = subprocess.run(["pdftotext", "-bbox", pdf_path, "-"], capture_output=True, text=True, check=True).stdout
+    xhtml = subprocess.run(["pdftotext", "-bbox", pdf_path, "-"], capture_output=True, text=True, encoding="utf-8", check=True).stdout
     return [
         [(float(x0), (float(y0) + float(y1)) / 2, float(x1), html.unescape(t)) for x0, y0, x1, y1, t in WORD_RE.findall(page)]
         for page in xhtml.split("<page ")[1:]

@@ -85,7 +85,7 @@ def intitules(key: str) -> tuple[list[str], bool]:
 
 def lire_lignes(pdf_path: str) -> list[dict]:
     """Lignes de texte du PDF : page, position verticale relative et mots (x_min, x_max, texte)."""
-    xhtml = subprocess.run(["pdftotext", "-bbox", pdf_path, "-"], capture_output=True, text=True, check=True).stdout
+    xhtml = subprocess.run(["pdftotext", "-bbox", pdf_path, "-"], capture_output=True, text=True, encoding="utf-8", check=True).stdout
     lines = []
     for number, page in enumerate(xhtml.split("<page ")[1:], start=1):
         height = float(m.group(1)) if (m := re.search(r'height="([\d.]+)"', page)) else 842.0
