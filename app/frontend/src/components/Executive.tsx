@@ -104,22 +104,16 @@ export function Executive({ company, resume }: { company: Company; resume: Execu
           </thead>
           <tbody>
             {ROWS.map((r) => {
-              if (r.key === 'EBE_RETRAITE') {
-                return (
-                  <tr key={r.key} className="exec-soon">
-                    <th scope="row">{r.label}</th>
-                    <td colSpan={cols.length + (cols.length > 1 ? 1 : 0)} className="muted">À venir : retraitements de l’EBE pas encore disponibles</td>
-                  </tr>
-                )
-              }
               const key = r.key
-              const values = cols.map((e) => e.kpis[key])
+              const values = cols.map((e) => key === 'EBE_RETRAITE' ? e.ebe.ebe_retraite : e.kpis[key])
               const [before, now] = values.slice(-2)
               const delta = cols.length > 1 && now != null && before != null ? formatDelta(now, before, 'eur') : null
               const good = now != null && before != null && now !== before && (now > before) === r.up
               return (
                 <tr key={r.key}>
-                  <th scope="row"><Term k={r.term ?? r.key}>{r.label}</Term></th>
+                  <th scope="row">{r.key === 'EBE_RETRAITE'
+                    ? <>{r.label}{cols.every((e) => e.ebe.lignes.length === 0) && <span className="exec-val"> = comptable (aucun retraitement validé)</span>}</>
+                    : <Term k={r.term ?? r.key}>{r.label}</Term>}</th>
                   {values.map((v, i) => <td key={cols[i].id} className="num" title={v == null ? undefined : euros(v)}>{eurosCompact(v)}</td>)}
                   {cols.length > 1 && (
                     <td className="num">{delta

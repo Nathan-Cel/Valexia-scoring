@@ -10,6 +10,7 @@ from module_ratios.glossaire import DEFINITIONS, FAMILLES, SEUILS, UNITES, appre
 from module_ratios.liasse import _cloture_precedente
 from module_ratios.model import Datum
 from module_ratios.registry import Context, MissingData, NotSignificant
+from module_ratios import retraitements as rt
 from module_score import calculer_score, config as score_config
 
 # Paramètres saisis par l'utilisateur (absents des liasses)
@@ -262,6 +263,7 @@ def _exercise_view(ex_row: dict, precedent: dict | None, params: dict) -> dict:
         "values": values,
         "overrides": overrides,
         "overrides_history": ex_row.get("history", []),
+        "ebe": _ebe_view(ex_row.get("retraitements", []), ctx, merged),
         "pages": bilan.get("pages", {}),
         "limites": _limites(notes, counts, merged, params, overrides),
         "liasse": {k: bilan[k] for k in ("actif", "passif", "compte_resultat", "annexes")},
@@ -287,6 +289,13 @@ def _limites(notes: list[dict], counts: dict, merged: dict, params: dict, overri
         limites.append({"niveau": "info", "texte": "Prix d'acquisition non saisi : pas de note de prix."})
     limites.append({"niveau": "info", "texte": f"Paramètres du score : version {score_config.VERSION}."})
     return limites
+
+
+def _ebe_view(retraitements: list[dict], ctx: Context, params: dict) -> dict:
+    """EBE comptable, retraitements saisis, tableau de passage et ratios recalculés sur l'EBE retraité."""
+    passage = rt.tableau_de_passage(_safe(ctx, "EBE"), retraitements)
+    return {**passage, "retraitements": retraitements,
+            "multiples": rt.multiples(passage["ebe_retraite"], _safe(ctx, "CA"), params.get("PRIX"), _safe(ctx, "DETTE_NETTE"))}
 
 
 def _score_view(resultats: dict) -> dict:
@@ -354,6 +363,8 @@ def company_view(company: dict, exercises: list[dict]) -> dict:
         "catalog": catalog(),
         "exercises": views,
         "resume": resume_executif(views, params),
+        "ebe_normatif": rt.ebe_normatif([(v["exercice"], v["ebe"]["ebe_retraite"]) for v in views]),
+        "categories_retraitement": rt.CATEGORIES,
     }
 
 

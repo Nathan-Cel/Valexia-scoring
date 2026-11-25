@@ -785,3 +785,37 @@ a.icon-btn { text-decoration: none; position: relative; }
 @keyframes pdf-pulse { 0% { box-shadow: 0 0 0 0 rgba(224, 138, 0, .7); } 100% { box-shadow: 0 0 0 14px rgba(224, 138, 0, 0); } }
 @media (prefers-reduced-motion: reduce) { .pdf-box.pdf-value { animation: none; } }
 .pdf-open { align-self: flex-start; }
+
+/* ---------------------------------------------------------------- EBE retraité */
+.retraitements { display: flex; flex-direction: column; gap: 16px; }
+.retr-card { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.retr-years td.num, .retr-passage td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.retr-years th[scope="row"], .retr-passage th[scope="row"] { font: var(--md-sys-typescale-body-medium); color: var(--md-sys-color-on-surface); border-top: 1px solid var(--md-sys-color-outline-variant); }
+.retr-years tr.current th, .retr-years tr.current td { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.retr-passage { max-width: 640px; }
+.retr-sub { display: block; font: var(--md-sys-typescale-body-small); color: var(--md-sys-color-on-surface-variant); }
+.retr-normatif { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: var(--md-sys-shape-corner-medium); background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+.retr-normatif > div { display: flex; flex-direction: column; gap: 2px; }
+.retr-normatif .exec-big, .retr-normatif .exec-sub, .retr-normatif .exec-kicker { color: inherit; }
+.retr-alert { display: flex; align-items: center; gap: 6px; margin: 0; max-width: 60ch; font: var(--md-sys-typescale-body-medium); }
+.retr-alert .icon { color: var(--md-sys-color-error); }
+.retr-multiples { max-width: 640px; }
+.retr-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.retr-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--md-sys-shape-corner-medium); background: var(--md-sys-color-surface-container-low); }
+.retr-rejete { opacity: .6; }
+.retr-main { display: flex; flex-direction: column; min-width: 0; color: var(--md-sys-color-on-surface); }
+.retr-cat { font: var(--md-sys-typescale-label-small); text-transform: uppercase; letter-spacing: .04em; color: var(--md-sys-color-on-surface-variant); }
+.retr-amount { font: var(--md-sys-typescale-title-medium); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--md-sys-color-on-surface); }
+.retr-status { display: inline-flex; align-items: center; gap: 4px; font: var(--md-sys-typescale-label-medium); white-space: nowrap; }
+.retr-status-valide .icon { color: var(--md-custom-color-success); }
+.retr-status-propose .icon { color: var(--md-custom-color-warning); }
+.retr-status-rejete .icon { color: var(--md-sys-color-on-surface-variant); }
+.retr-actions { display: flex; align-items: center; gap: 4px; }
+.retr-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; padding-top: 12px; border-top: 1px solid var(--md-sys-color-outline-variant); }
+.retr-form h3 { width: 100%; margin: 0; font: var(--md-sys-typescale-title-small); color: var(--md-sys-color-on-surface); }
+.retr-form .text-field { width: min(300px, 100%); }
+.retr-form .retr-wide { width: min(620px, 100%); }
+.retr-form select { border: 0; outline: none; background: none; padding: 0; font: var(--md-sys-typescale-body-large); color: var(--md-sys-color-on-surface); }
+.retr-form select option { color: initial; }
+.retr-form .form-actions { width: 100%; }
+@media (max-width: 760px) { .retr-item { grid-template-columns: minmax(0, 1fr) auto; } }

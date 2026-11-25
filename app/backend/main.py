@@ -71,6 +71,7 @@ def _view(company_id: int) -> dict:
     exercises = store.list_exercises(company_id)
     for e in exercises:
         e["history"] = store.overrides_history(e["id"])
+        e["retraitements"] = store.list_retraitements(e["id"])
     return analysis.company_view(_company_or_404(company_id), exercises)
 
 
@@ -282,6 +283,67 @@ def set_override(exercise_id: int, body: OverrideIn):
         store.set_overrides(exercise_id, overrides,
                             {"key": body.key, "ancienne": ancienne, "nouvelle": body.value, "motif": motif})
     return _view(row["company_id"])
+
+
+# ---------------------------------------------------------------- retraitements de l'EBE
+class RetraitementIn(BaseModel):
+    categorie: str | None = None
+    libelle: str | None = None
+    montant: float | None = None
+    source: str | None = None
+    justification: str | None = None
+    statut: str | None = None
+
+
+def _check_retraitement(body: RetraitementIn, creation: bool) -> dict:
+    values = body.model_dump(exclude_none=True)
+    if creation:
+        missing = [k for k in ("categorie", "libelle", "montant") if k not in values]
+        if missing:
+            raise HTTPException(422, "Champs obligatoires : catégorie, libellé et montant.")
+    if "categorie" in values and values["categorie"] not in analysis.rt.CATEGORIES:
+        raise HTTPException(422, f"Catégorie inconnue : {values['categorie']}")
+    if "statut" in values and values["statut"] not in analysis.rt.STATUTS:
+        raise HTTPException(422, f"Statut inconnu : {values['statut']}")
+    if "montant" in values and (not math.isfinite(values["montant"]) or abs(values["montant"]) > 1e12):
+        raise HTTPException(422, "Montant invalide.")
+    for k in ("libelle", "source", "justification"):
+        if k in values:
+            values[k] = values[k].strip()[:500]
+    if creation and not values["libelle"]:
+        raise HTTPException(422, "Le libellé est obligatoire.")
+    return values
+
+
+@app.post("/api/exercises/{exercise_id}/retraitements")
+def add_retraitement(exercise_id: int, body: RetraitementIn):
+    row = store.get_exercise(exercise_id)
+    if row is None:
+        raise HTTPException(404, "Cet exercice n'existe plus.")
+    store.add_retraitement(exercise_id, _check_retraitement(body, creation=True))
+    return _view(row["company_id"])
+
+
+def _retraitement_company(retraitement_id: int) -> int:
+    r = store.get_retraitement(retraitement_id)
+    row = store.get_exercise(r["exercise_id"]) if r else None
+    if row is None:
+        raise HTTPException(404, "Ce retraitement n'existe plus.")
+    return row["company_id"]
+
+
+@app.patch("/api/retraitements/{retraitement_id}")
+def patch_retraitement(retraitement_id: int, body: RetraitementIn):
+    company_id = _retraitement_company(retraitement_id)
+    store.update_retraitement(retraitement_id, _check_retraitement(body, creation=False))
+    return _view(company_id)
+
+
+@app.delete("/api/retraitements/{retraitement_id}")
+def delete_retraitement(retraitement_id: int):
+    company_id = _retraitement_company(retraitement_id)
+    store.delete_retraitement(retraitement_id)
+    return _view(company_id)
 
 
 # ---------------------------------------------------------------- donnée surlignée dans le PDF
