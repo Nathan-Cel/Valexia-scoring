@@ -741,3 +741,16 @@ a.icon-btn { text-decoration: none; position: relative; }
 .exec-val { font: var(--md-sys-typescale-body-small); color: var(--md-sys-color-on-surface-variant); }
 @media (max-width: 1100px) { .exec-lists { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 700px) { .exec-top { grid-template-columns: minmax(0, 1fr); } }
+/* ---------------------------------------------------------------- traçabilité */
+.page-link { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.trace-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+.trace-card { padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+.trace-card .card-title { display: flex; align-items: center; gap: 8px; }
+.trace-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.trace-list li { display: flex; align-items: flex-start; gap: 8px; font: var(--md-sys-typescale-body-medium); color: var(--md-sys-color-on-surface); }
+.trace-list li > .icon { margin-top: 1px; color: var(--md-sys-color-on-surface-variant); }
+.trace-list li > span { min-width: 0; }
+.trace-error > .icon { color: var(--md-sys-color-error) !important; }
+.trace-warning > .icon { color: var(--md-custom-color-warning) !important; }
+.trace-meta { display: block; font: var(--md-sys-typescale-body-small); color: var(--md-sys-color-on-surface-variant); }
+.missing-form .field { display: flex; flex-direction: column; gap: 8px; }

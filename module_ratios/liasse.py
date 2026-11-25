@@ -103,12 +103,18 @@ def _somme(bilan: Mapping[str, Any], section: str, column: str, codes: tuple[str
     return None if any(v is None for v in values) else sum(values)
 
 
+def _page(bilan: Mapping[str, Any], section: str, codes: tuple[str, ...]) -> int | None:
+    """Page du PDF où la première ligne `codes` a été lue (traçabilité), None si inconnue."""
+    return next((p for code in codes if (p := bilan.get(section, {}).get(code, {}).get("page"))), None)
+
+
 def _donnees_exercice(bilan: Mapping[str, Any]) -> dict[str, dict]:
     return {
         key: {
             "value": _somme(bilan, section, column, codes),
             "code": " + ".join(codes),
             "document": bilan.get("fichier"),
+            "page": _page(bilan, section, codes),
         }
         for key, (section, column, codes) in MAPPING.items()
     }

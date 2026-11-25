@@ -110,7 +110,13 @@ def extraire(pdf_path: str, filename: str) -> tuple[dict, list[dict]]:
             notes.append({"level": "warning", "code": "annexe_absente",
                           "message": f"Annexe {form} absente du PDF : {labels} non disponible(s)."})
     bilan["annexes"] = annexes
+    ex.annotate_pages(bilan, ex.form_pages(pages))
     return bilan, notes
+
+
+def ajouter_pages(bilan: dict, pdf_path: str) -> dict:
+    """Retrouve la page de chaque formulaire d'un bilan déjà extrait (bilans importés avant la traçabilité)."""
+    return ex.annotate_pages(bilan, ex.form_pages(ex.read_pages(pdf_path)))
 
 
 # ---------------------------------------------------------------- tableau de bord
@@ -187,6 +193,7 @@ def _exercise_view(ex_row: dict, precedent: dict | None, params: dict) -> dict:
             "saisie": "parametre" if missing_key in USER_PARAMS else "donnee" if missing_key in FIELDS else None,
             "rating": apprecier(rid, RATIOS[rid].sense, r.value),
             "inputs": [{"key": k, "label": _label(k), **v} for k, v in r.inputs.items()],
+            "version": r.version,
         }
 
     notes = list(ex_row["notes"])
@@ -215,6 +222,11 @@ def _exercise_view(ex_row: dict, precedent: dict | None, params: dict) -> dict:
     # valeur de chaque donnée, agrégat et paramètre, avec sa ligne de liasse : le glossaire cliquable les affiche
     values = {k: {"value": d.get("value"), "code": d.get("code"), "document": d.get("document"), "note": d.get("note")}
               for k, d in data.items()}
+    for k, d in data.items():
+        if d.get("page"):
+            values[k]["page"] = d["page"]
+            # les données *_N1 sont lues dans le PDF de l'exercice précédent
+            values[k]["pdf_exercise"] = precedent["id"] if k.endswith("_N1") and precedent else ex_row["id"]
     values.update({k: {"value": _safe(ctx, k)} for k in AGGREGATES})
     values.update({k: {"value": v} for k, v in merged.items()})
 
@@ -249,8 +261,32 @@ def _exercise_view(ex_row: dict, precedent: dict | None, params: dict) -> dict:
         "ratios": ratios,
         "values": values,
         "overrides": overrides,
+        "overrides_history": ex_row.get("history", []),
+        "pages": bilan.get("pages", {}),
+        "limites": _limites(notes, counts, merged, params, overrides),
         "liasse": {k: bilan[k] for k in ("actif", "passif", "compte_resultat", "annexes")},
     }
+
+
+def _limites(notes: list[dict], counts: dict, merged: dict, params: dict, overrides: dict) -> list[dict]:
+    """Ce qui limite la portée de l'analyse de cet exercice, rassemblé en un seul endroit."""
+    limites = [{"niveau": n["level"], "texte": n["message"]} for n in notes]
+    if counts["missing"]:
+        limites.append({"niveau": "info", "texte": f"{counts['missing']} ratio(s) non calculé(s) faute de donnée."})
+    if counts["not_significant"]:
+        limites.append({"niveau": "info", "texte": f"{counts['not_significant']} ratio(s) non significatif(s) "
+                                                   "(dénominateur nul ou négatif)."})
+    defauts = [f"{PARAM_LABELS.get(k, k)} = {str(v).replace('.', ',')}" for k, v in DEFAULT_PARAMS.items()
+               if k not in USER_PARAMS and v is not None]
+    if defauts:
+        limites.append({"niveau": "info", "texte": "Hypothèses par défaut : " + " ; ".join(defauts) + "."})
+    if overrides:
+        limites.append({"niveau": "warning", "texte": f"{len(overrides)} valeur(s) saisie(s) à la main au lieu "
+                                                      "d'être lues dans le PDF : " + ", ".join(_label(k) for k in overrides) + "."})
+    if not params.get("PRIX"):
+        limites.append({"niveau": "info", "texte": "Prix d'acquisition non saisi : pas de note de prix."})
+    limites.append({"niveau": "info", "texte": f"Paramètres du score : version {score_config.VERSION}."})
+    return limites
 
 
 def _score_view(resultats: dict) -> dict:
@@ -432,6 +468,7 @@ def csv_rows(view: dict[str, Any], exercise: dict) -> list[dict]:
             "ratio": meta["name"], "valeur": r["value"],
             "affichage": FORMATS[meta["unit"]].format(r["value"]) if r["value"] is not None else None,
             "unite": meta["unit"], "status": r["status"], "priorite": meta["priority"],
+            "version_formule": r["version"], "version_score": exercise["score"]["version"],
             "demande_valexia": meta["requested"], "formule": meta["formula"], "message": r["message"],
         })
     return rows

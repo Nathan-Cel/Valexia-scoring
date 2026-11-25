@@ -191,19 +191,53 @@ def read_pages(pdf_path):
     ]
 
 
-def find_form_page(pages, form):
+def find_form_index(pages, form):
+    """Index (0-based) of the page holding `form`, or None."""
     pattern = str(form).replace("-", r"\s*-\s*")  # some software writes "2058 - C"
-    for words in pages:
+    for i, words in enumerate(pages):
         if re.search(rf"DGFiP\s+N°\s*{pattern}\b", " ".join(w[3] for w in words)):
-            return words
-    raise ValueError(f"Form {form} not found")
+            return i
+    return None
+
+
+def find_form_page(pages, form):
+    i = find_form_index(pages, form)
+    if i is None:
+        raise ValueError(f"Form {form} not found")
+    return pages[i]
 
 
 def form_page_or_none(pages, form):
-    try:
-        return find_form_page(pages, form)
-    except ValueError:
-        return None
+    i = find_form_index(pages, form)
+    return None if i is None else pages[i]
+
+
+ALL_FORMS = (2050, 2051, 2052, 2053, *ANNEXES)
+
+
+def form_pages(pages):
+    """{form: page number (1-based) or None}: where each form was found, for traceability."""
+    return {str(form): (None if (i := find_form_index(pages, form)) is None else i + 1) for form in ALL_FORMS}
+
+
+def code_forms():
+    """(section, code) -> form, to tell on which page each line of the liasse was read."""
+    forms = {("actif", code): "2050" for code in ACTIF}
+    forms.update({("passif", code): "2051" for code in PASSIF})
+    forms.update({("compte_resultat", code): "2052" for code in COMPTE_RESULTAT})
+    forms.update({("compte_resultat", code): "2053" for code in COMPTE_RESULTAT_SUITE})
+    forms.update({("annexes", code): str(form) for form, codes in ANNEXES.items() for code in codes})
+    return forms
+
+
+def annotate_pages(bilan, pages_by_form):
+    """Write the page of each line into the liasse (in place) and keep the form -> page map."""
+    bilan["pages"] = pages_by_form
+    for (section, code), form in code_forms().items():
+        line = bilan.get(section, {}).get(code)
+        if line is not None:
+            line["page"] = pages_by_form.get(form)
+    return bilan
 
 
 def numbers_after(words, code, codes):
@@ -303,7 +337,7 @@ def extract_metadata(words):
 def extract_bilan(pdf_path):
     """Missing forms are listed in "formulaires_manquants" and their values are None."""
     pages = read_pages(pdf_path)
-    forms = {str(form): form_page_or_none(pages, form) for form in (2050, 2051, 2052, 2053, *ANNEXES)}
+    forms = {str(form): form_page_or_none(pages, form) for form in ALL_FORMS}
     actif_page = forms["2050"]
     if actif_page:
         metadata, actif = extract_metadata(actif_page), extract_actif(actif_page)
@@ -311,7 +345,7 @@ def extract_bilan(pdf_path):
         metadata = dict.fromkeys(("entreprise", "siret", "date_cloture", "exercice", "duree_mois"))
         actif = {code: {"label": label, "brut": None, "amort": None, "net": None} for code, (_, label) in ACTIF.items()}
     # A missing page is read as an empty one: every code comes out as None.
-    return {
+    return annotate_pages({
         "fichier": pdf_path,
         **metadata,
         "formulaires_manquants": [form for form, words in forms.items() if words is None],
@@ -326,7 +360,7 @@ def extract_bilan(pdf_path):
             for form, codes in ANNEXES.items()
             for code, value in extract_simple(forms[form] or [], codes).items()
         },
-    }
+    }, form_pages(pages))
 
 
 def extract_folder(folder):

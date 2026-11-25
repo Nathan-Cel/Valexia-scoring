@@ -163,6 +163,7 @@ export function RatioSheet({ meta, exercise, company, onClose, onFill, onChanged
           {meta.benchmark && <><dt>Repère</dt><dd>{meta.benchmark}</dd></>}
           <dt>Source</dt><dd>{meta.source}</dd>
           <dt>Référence</dt><dd>{meta.id} · priorité {meta.priority}{meta.requested && ' · demandé dans la fiche VALEXIA'}</dd>
+          <dt>Version</dt><dd>formule {r.version} · paramètres du score {exercise.score.version}</dd>
         </dl>
       </section>
 

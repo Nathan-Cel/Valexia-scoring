@@ -31,6 +31,15 @@ CREATE TABLE IF NOT EXISTS exercises (
     created_at TEXT NOT NULL,
     deleted_at TEXT
 );
+CREATE TABLE IF NOT EXISTS overrides_history (
+    id INTEGER PRIMARY KEY,
+    exercise_id INTEGER NOT NULL REFERENCES exercises(id) ON DELETE CASCADE,
+    key TEXT NOT NULL,
+    ancienne REAL,
+    nouvelle REAL,
+    motif TEXT,
+    created_at TEXT NOT NULL
+);
 """
 
 
@@ -176,10 +185,41 @@ def add_exercise(company_id: int, bilan: dict, filename: str, pdf_file: str, not
         ).lastrowid
 
 
-def set_overrides(exercise_id: int, overrides: dict) -> None:
-    """Valeurs saisies à la main pour un exercice : {donnée: valeur}."""
+def set_overrides(exercise_id: int, overrides: dict, change: dict | None = None) -> None:
+    """Valeurs saisies à la main pour un exercice : {donnée: valeur}.
+
+    `change` = {key, ancienne, nouvelle, motif} : la modification est ajoutée à l'historique, dans la même transaction.
+    """
     with db() as conn:
         conn.execute("UPDATE exercises SET overrides = ? WHERE id = ?", (json.dumps(overrides), exercise_id))
+        if change:
+            conn.execute(
+                "INSERT INTO overrides_history (exercise_id, key, ancienne, nouvelle, motif, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (exercise_id, change["key"], change["ancienne"], change["nouvelle"], change.get("motif"), now()),
+            )
+
+
+def overrides_history(exercise_id: int) -> list[dict]:
+    """Historique des valeurs saisies à la main, la plus récente en premier."""
+    with db() as conn:
+        rows = conn.execute(
+            "SELECT key, ancienne, nouvelle, motif, created_at FROM overrides_history WHERE exercise_id = ? "
+            "ORDER BY id DESC", (exercise_id,)
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def set_bilan(exercise_id: int, bilan: dict) -> None:
+    with db() as conn:
+        conn.execute("UPDATE exercises SET bilan = ? WHERE id = ?", (json.dumps(bilan, ensure_ascii=False), exercise_id))
+
+
+def exercises_without_pages() -> list[dict]:
+    """Exercices importés avant l'enregistrement des pages (traçabilité)."""
+    with db() as conn:
+        rows = conn.execute("SELECT * FROM exercises WHERE bilan NOT LIKE '%\"pages\"%'").fetchall()
+    return [_exercise(r) for r in rows]
 
 
 def remove_exercise(exercise_id: int) -> None:

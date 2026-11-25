@@ -58,6 +58,8 @@ export interface ValueSource {
   code?: string | null
   document?: string | null
   note?: string | null
+  page?: number
+  pdf_exercise?: number
 }
 
 export interface RatioInput {
@@ -79,6 +81,7 @@ export interface RatioValue {
   saisie: 'parametre' | 'donnee' | null
   rating: Rating | null
   inputs: RatioInput[]
+  version: string
 }
 
 export interface Note {
@@ -98,6 +101,15 @@ export interface LiasseLine {
   brut?: number
   amort?: number
   net?: number
+  page?: number | null
+}
+
+export interface OverrideChange {
+  key: string
+  ancienne: number | null
+  nouvelle: number | null
+  motif: string | null
+  created_at: string
 }
 
 export type ScoreClass = 'A' | 'B' | 'C' | 'D' | 'E'
@@ -142,6 +154,9 @@ export interface Exercise {
   ratios: Record<string, RatioValue>
   values: Record<string, ValueSource>
   overrides: Record<string, number>
+  overrides_history: OverrideChange[]
+  pages: Record<string, number | null>
+  limites: { niveau: 'error' | 'warning' | 'info'; texte: string }[]
   liasse: Record<'actif' | 'passif' | 'compte_resultat' | 'annexes', Record<string, LiasseLine>>
 }
 
@@ -280,8 +295,8 @@ export const api = {
   },
   locate: (exerciseId: number, key: string) =>
     request<LocateResult>(`/api/exercises/${exerciseId}/locate?key=${encodeURIComponent(key)}`),
-  setOverride: (exerciseId: number, key: string, value: number | null) =>
-    request<Company>(`/api/exercises/${exerciseId}/overrides`, json('PATCH', { key, value })),
+  setOverride: (exerciseId: number, key: string, value: number | null, motif?: string) =>
+    request<Company>(`/api/exercises/${exerciseId}/overrides`, json('PATCH', { key, value, motif: motif || null })),
   pdfUrl: (exerciseId: number, page?: number) => `/api/exercises/${exerciseId}/pdf` + (page ? `#page=${page}` : ''),
   csvUrl: (companyId: number, exerciseId?: number) =>
     `/api/companies/${companyId}/export.csv` + (exerciseId ? `?exercise_id=${exerciseId}` : ''),

@@ -4,11 +4,11 @@
 //   3. Détail d'un ratio (feuille latérale) : calcul décomposé jusqu'à la liasse
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react'
 import { api, ApiError, type Company, type Exercise, type Family, type Glossary, type ParamKey, type Rating, type RatioMeta, type ScoreClass, type ValexiaScore } from '../api'
-import { dateFr, euros, formatRatio, siretFr } from '../format'
+import { dateFr, euros, formatRatio, formatTerm, siretFr } from '../format'
 import { EvolutionChart, SigChart, StructureChart } from './Charts'
 import { Compare } from './Compare'
 import { Executive } from './Executive'
-import { GlossaryProvider, Term, TermInfo } from './Glossary'
+import { GlossaryProvider, Term, TermInfo, useGlossary } from './Glossary'
 import { OverridesCard } from './Missing'
 import { RatioList, RatioSheet, sortRatios, trendOf, TrendText } from './Ratios'
 import { DropZone } from './Upload'
@@ -440,7 +440,11 @@ const SECTIONS = [
   { key: 'annexes', label: 'Annexes' },
 ] as const
 
+const LIMIT_ICON = { error: 'error', warning: 'warning', info: 'info' } as const
+
 function LiasseTab({ exercise, onDelete }: { exercise: Exercise; onDelete: () => void }) {
+  const { glossary } = useGlossary()
+  const unitOf = (key: string) => glossary?.terms[key]?.unit ?? 'eur'
   const [section, setSection] = useState<(typeof SECTIONS)[number]['key']>('actif')
   const [hideEmpty, setHideEmpty] = useState(true)
   const lines = Object.entries(exercise.liasse[section])
@@ -459,6 +463,36 @@ function LiasseTab({ exercise, onDelete }: { exercise: Exercise; onDelete: () =>
         <a className="btn btn-tonal" href={api.pdfUrl(exercise.id)} target="_blank" rel="noreferrer"><Icon name="open_in_new" size={20} />Ouvrir le PDF</a>
         <Button variant="error" icon="delete" onClick={onDelete}>Retirer cet exercice</Button>
       </div>
+      <div className="trace-grid">
+        <section className="card trace-card">
+          <h2 className="card-title"><Icon name="rule" size={20} />Limites de cette analyse</h2>
+          <ul className="trace-list">
+            {exercise.limites.map((l) => (
+              <li key={l.texte} className={`trace-${l.niveau}`}><Icon name={LIMIT_ICON[l.niveau]} size={18} fill={l.niveau !== 'info'} /><span>{l.texte}</span></li>
+            ))}
+          </ul>
+        </section>
+        <section className="card trace-card">
+          <h2 className="card-title"><Icon name="history" size={20} />Corrections faites à la main</h2>
+          {exercise.overrides_history.length === 0
+            ? <p className="muted">Aucune : toutes les valeurs viennent du PDF.</p>
+            : (
+              <ul className="trace-list">
+                {exercise.overrides_history.map((h, i) => (
+                  <li key={i}>
+                    <Icon name={h.nouvelle == null ? 'remove_circle' : h.ancienne == null ? 'add_circle' : 'edit'} size={18} />
+                    <span>
+                      <strong><Term k={h.key} /></strong>{' : '}
+                      {h.ancienne == null ? 'saisie' : <>{formatTerm(h.ancienne, unitOf(h.key))} → </>}
+                      {h.nouvelle == null ? 'valeur retirée' : formatTerm(h.nouvelle, unitOf(h.key))}
+                      <span className="trace-meta">{new Date(h.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}{h.motif && <> · {h.motif}</>}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+        </section>
+      </div>
       <div className="filters">
         <ButtonGroup label="Formulaire" value={section} onChange={setSection} options={SECTIONS.map((s) => ({ value: s.key, label: s.label }))} />
         <label className="switch">
@@ -471,11 +505,11 @@ function LiasseTab({ exercise, onDelete }: { exercise: Exercise; onDelete: () =>
         <table className="data">
           <thead>
             {section === 'actif'
-              ? <tr><th>Code</th><th>Ligne</th><th className="num">Brut</th><th className="num">Amort. et dépréc.</th><th className="num">Net</th></tr>
-              : <tr><th>Code</th><th>Ligne</th><th className="num">Montant</th></tr>}
+              ? <tr><th>Code</th><th>Ligne</th><th className="num">Brut</th><th className="num">Amort. et dépréc.</th><th className="num">Net</th><th className="num">Page</th></tr>
+              : <tr><th>Code</th><th>Ligne</th><th className="num">Montant</th><th className="num">Page</th></tr>}
           </thead>
           <tbody>
-            {shown.length === 0 && <tr><td colSpan={5} className="muted">Toutes les lignes de ce formulaire sont vides.</td></tr>}
+            {shown.length === 0 && <tr><td colSpan={6} className="muted">Toutes les lignes de ce formulaire sont vides.</td></tr>}
             {shown.map(([code, l]) => (
               <tr key={code} className={/^TOTAL|RÉSULTAT|BÉNÉFICE/.test(l.label) ? 'total' : ''}>
                 <td><code>{code}</code></td>
@@ -483,6 +517,9 @@ function LiasseTab({ exercise, onDelete }: { exercise: Exercise; onDelete: () =>
                 {section === 'actif'
                   ? <><td className="num">{cell(l.brut)}</td><td className="num">{cell(l.amort)}</td><td className="num">{cell(l.net)}</td></>
                   : <td className="num">{section === 'annexes' && code === 'YP' && l.valeur != null ? l.valeur : cell(l.valeur)}</td>}
+                <td className="num">{l.page
+                  ? <a className="page-link" href={api.pdfUrl(exercise.id, l.page)} target="_blank" rel="noreferrer" title={`Ouvrir le PDF à la page ${l.page}`}>{l.page}<Icon name="open_in_new" size={14} /></a>
+                  : '—'}</td>
               </tr>
             ))}
           </tbody>
