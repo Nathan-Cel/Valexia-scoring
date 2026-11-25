@@ -91,6 +91,11 @@ et les ratios aux CSV de `output/`. Ils ont besoin de poppler ; sans lui, ils so
 .venv/bin/python -m pytest -m integration       # seulement les tests d'intégration
 ```
 
+Les tests tournent aussi automatiquement sur GitHub (GitHub Actions, `.github/workflows/tests.yml`) à chaque push
+et sur chaque pull request : tous les tests Python avec poppler, puis le lint et le build du frontend. Une branche
+dont les tests échouent (croix rouge sur GitHub) ne doit pas être fusionnée. Chaque nouvelle fonctionnalité arrive
+avec ses tests.
+
 Sous Windows, installer poppler depuis [poppler-windows](https://github.com/oschwartz10612/poppler-windows/releases)
 et ajouter son dossier `Libraryin` au PATH. Le `pdftotext` fourni avec Git (xpdf) ne connaît pas `-bbox` : dans
 Git Bash, le dossier de poppler doit passer avant `/mingw64/bin`.

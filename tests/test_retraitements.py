@@ -1,5 +1,4 @@
 """Tests de l'EBE retraité (module_ratios/retraitements.py) et de son API (base temporaire)."""
-import shutil
 import sys
 from pathlib import Path
 
@@ -76,21 +75,30 @@ def test_pas_de_multiple_sur_un_ebe_negatif_ou_sans_prix():
     assert multiples(100, 100, None, 0)["ve_sur_ebe_retraite"] is None
 
 
-# ------------------------------------------------------------------ API (copie de la base locale)
+# ------------------------------------------------------------------ API (base temporaire, PDF ENTREPRISE-A)
 @pytest.fixture
 def api(tmp_path, monkeypatch):
-    from app.backend import store
-    source = store.DB_PATH
-    if not source.is_file():
-        pytest.skip("pas de base locale app/data/valexia.db")
-    shutil.copy(source, tmp_path / "valexia.db")
+    """Base et dossier de PDF temporaires, remplis en important les PDF ENTREPRISE-A par l'API : le test ne dépend
+    ni de la base locale de chacun, ni de données saisies à la main."""
+    from conftest import poppler_disponible
+    if not poppler_disponible():
+        pytest.skip("poppler (pdftotext -bbox) introuvable")
+    from starlette.datastructures import UploadFile
+
+    from app.backend import main, store
     monkeypatch.setattr(store, "DB_PATH", tmp_path / "valexia.db")
+    monkeypatch.setattr(store, "PDF_DIR", tmp_path / "pdfs")
     store.init()
-    from app.backend import main
-    companies = store.list_companies()
-    if not companies:
-        pytest.skip("base locale vide")
-    return main, companies[0]["id"]
+    pdfs = [ROOT / "testing_doc" / n for n in ("BILAN 2021  2022.pdf", "BILAN 2022  2023.pdf")]
+    fichiers = [open(p, "rb") for p in pdfs]
+    try:
+        res = main.upload([UploadFile(file=f, filename=p.name) for f, p in zip(fichiers, pdfs)],
+                          company_id=None, replace=False)
+    finally:
+        for f in fichiers:
+            f.close()
+    assert [r["status"] for r in res["results"]] == ["ok", "ok"]
+    return main, store.list_companies()[0]["id"]
 
 
 def test_api_ajout_validation_suppression(api):
