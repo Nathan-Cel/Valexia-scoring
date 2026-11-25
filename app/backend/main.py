@@ -126,12 +126,13 @@ def _import_pdf(upload: UploadFile, company_id: int | None, replace: bool) -> di
             target = store.get_company(company_id)
             if target is None:
                 return error("entreprise_absente", "Cette entreprise n'existe plus.")
-            if target["siret"] != bilan["siret"]:
+            # même entreprise = même SIREN ; le SIRET (établissement du siège) peut changer d'une année à l'autre
+            if target["siret"][:9] != bilan["siret"][:9]:
                 return error("siret_different",
-                             f"Ce bilan appartient à {bilan['entreprise']} (SIRET {bilan['siret']}), "
-                             f"pas à {target['name']} (SIRET {target['siret']}).")
+                             f"Ce bilan appartient à {bilan['entreprise']} (SIREN {bilan['siret'][:9]}), "
+                             f"pas à {target['name']} (SIREN {target['siret'][:9]}).")
         else:
-            target = store.find_company_by_siret(bilan["siret"])
+            target = store.find_company_by_siret(bilan["siret"]) or store.find_company_by_siren(bilan["siret"])
 
         existing = store.find_exercise(target["id"], bilan["date_cloture"]) if target else None
         if existing and not replace:

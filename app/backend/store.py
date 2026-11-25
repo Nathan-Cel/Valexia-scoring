@@ -131,6 +131,14 @@ def find_company_by_siret(siret: str) -> dict | None:
     return {**dict(row), "params": json.loads(row["params"])} if row else None
 
 
+def find_company_by_siren(siret: str) -> dict | None:
+    """Entreprise de même SIREN (9 premiers chiffres) : le SIRET du siège change quand il déménage."""
+    with db() as conn:
+        row = conn.execute("SELECT * FROM companies WHERE substr(siret, 1, 9) = ? AND deleted_at IS NULL "
+                           "ORDER BY id LIMIT 1", (siret[:9],)).fetchone()
+    return {**dict(row), "params": json.loads(row["params"])} if row else None
+
+
 def create_company(siret: str, name: str) -> int:
     purge_deleted(siret)
     with db() as conn:
