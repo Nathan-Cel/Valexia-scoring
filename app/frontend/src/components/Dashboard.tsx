@@ -175,6 +175,7 @@ function Synthese({ company, exercise, families, onFamily, onFill }: {
   company: Company; exercise: Exercise; families: Family[]; onFamily: (id: string) => void; onFill: (key: string | null, ratioId?: string) => void
 }) {
   const fillable = company.catalog.filter((m) => exercise.ratios[m.id].saisie === 'parametre').length
+  const healthFamilies = new Set(exercise.score.familles.map((f) => f.id))
 
   return (
     <div className="synthese">
@@ -187,7 +188,8 @@ function Synthese({ company, exercise, families, onFamily, onFill }: {
         {fillable > 0 && <Button icon="tune" onClick={() => onFill(null)}>Compléter {fillable} ratio{fillable > 1 ? 's' : ''}</Button>}
       </div>
       <div className="family-grid">
-        {families.map((f) => <FamilyTile key={f.id} family={f} company={company} exercise={exercise} onOpen={() => onFamily(f.id)} onFill={onFill} />)}
+        {/* seuls les thèmes du score de santé : la valorisation (prix) se lit à part, dans Tous les ratios et le Comparatif */}
+        {families.filter((f) => healthFamilies.has(f.id)).map((f) => <FamilyTile key={f.id} family={f} company={company} exercise={exercise} onOpen={() => onFamily(f.id)} onFill={onFill} />)}
       </div>
     </div>
   )
