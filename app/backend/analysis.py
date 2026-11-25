@@ -10,7 +10,7 @@ from module_ratios.glossaire import DEFINITIONS, FAMILLES, SEUILS, UNITES, appre
 from module_ratios.liasse import _cloture_precedente
 from module_ratios.model import Datum
 from module_ratios.registry import Context, MissingData, NotSignificant
-from module_score import calculer_score
+from module_score import calculer_score, config as score_config
 
 # Paramètres saisis par l'utilisateur (absents des liasses)
 USER_PARAMS = {
@@ -235,6 +235,9 @@ def _exercise_view(ex_row: dict, precedent: dict | None, params: dict) -> dict:
             "RN": _safe(ctx, "RN"),
             "TRESO_NETTE": None if treso is None or cbc is None else treso - cbc,
             "CP": _safe(ctx, "CP"),
+            "CAF": _safe(ctx, "CAF"),
+            "FCF": _safe(ctx, "FCF"),
+            "DETTE_NETTE": _safe(ctx, "DETTE_NETTE"),
         },
         "sig": [
             {"key": key, "label": label, "value": _safe(ctx, key)}
@@ -266,6 +269,10 @@ def _score_view(resultats: dict) -> dict:
         "version": s.version,
         "familles": [{"id": f"R{f.numero:02d}", "nom": f.nom, "poids": f.poids, "note": f.note,
                       "ratios_notes": f.ratios_notes, "ratios_notables": f.ratios_notables} for f in s.familles],
+        # notes des ratios P1 : l'Executive Summary en tire les forces et les risques
+        "notes_p1": [{"id": n.id, "nom": n.nom, "famille": f"R{n.famille:02d}", "note": round(n.note, 1), "valeur": n.valeur}
+                     for n in s.ratios if n.priorite == "P1" and n.note is not None
+                     and n.famille != score_config.FAMILLE_PRIX],
     }
 
 
@@ -302,13 +309,113 @@ def glossary() -> dict:
 def company_view(company: dict, exercises: list[dict]) -> dict:
     params = {k: v for k, v in company["params"].items() if k in USER_PARAMS and v is not None}
     by_date = {e["date_cloture"]: e for e in exercises}
+    views = [_exercise_view(e, by_date.get(_cloture_precedente(e["bilan"])), params) for e in exercises]
     return {
         "id": company["id"],
         "name": company["name"],
         "siret": company["siret"],
         "params": {k: company["params"].get(k) for k in USER_PARAMS},
         "catalog": catalog(),
-        "exercises": [_exercise_view(e, by_date.get(_cloture_precedente(e["bilan"])), params) for e in exercises],
+        "exercises": views,
+        "resume": resume_executif(views, params),
+    }
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Executive Summary : la lecture en une page du dernier exercice, replacé dans ses années précédentes.
+# Règles PROVISOIRES (en attendant le Trend Indicator et le Confidence Score validés par M. Akbi).
+# ---------------------------------------------------------------------------------------------------------------
+SEUILS_TENDANCE = (3, 10)   # écart de score (points) : stabilité sous 3, significatif à partir de 10
+FORCE_MIN, RISQUE_MAX = 70, 40
+VARIATION_MIN = 0.02        # variation relative sous laquelle un indicateur est jugé stable
+
+# indicateur -> (libellé, plus élevé = mieux)
+SIGNAUX = {
+    "CA": ("Chiffre d'affaires", True),
+    "EBE": ("EBE", True),
+    "CAF": ("CAF", True),
+    "FCF": ("Free cash flow", True),
+    "TRESO_NETTE": ("Trésorerie nette", True),
+    "DETTE_NETTE": ("Dette nette", False),
+}
+
+# famille en risque -> vérification à mener
+VERIFICATIONS = {
+    "R01": "Demander le détail du chiffre d'affaires par client et par activité, et le carnet de commandes.",
+    "R02": "Analyser l'évolution des achats et des charges externes, poste par poste.",
+    "R03": "Repérer les charges non récurrentes et préparer le retraitement de l'EBE.",
+    "R04": "Vérifier la part des coûts fixes et ce qui peut être ajusté.",
+    "R05": "Demander le tableau d'endettement et les échéanciers bancaires.",
+    "R06": "Demander un plan de trésorerie sur les 12 prochains mois.",
+    "R07": "Demander la balance âgée clients et fournisseurs.",
+    "R08": "Vérifier les investissements à venir et la capacité de remboursement.",
+    "R10": "Demander les relevés bancaires et l'état des concours à court terme.",
+}
+
+
+def _tendance(dernier: dict, precedent: dict | None) -> dict | None:
+    if precedent is None:
+        return None
+    a, b = precedent["score"]["score"], dernier["score"]["score"]
+    delta = None if a is None or b is None else round(b - a, 1)
+    if delta is None:
+        niveau = None
+    else:
+        modere, fort = SEUILS_TENDANCE
+        niveau = ("amelioration_forte" if delta >= fort else "amelioration" if delta >= modere
+                  else "degradation_forte" if delta <= -fort else "degradation" if delta <= -modere else "stable")
+    signaux = []
+    for key, (label, up) in SIGNAUX.items():
+        x0, x1 = precedent["kpis"].get(key), dernier["kpis"].get(key)
+        # variation de moins de 2 % : considérée comme stable, pas comme un signal
+        if x0 is None or x1 is None or abs(x1 - x0) < VARIATION_MIN * max(abs(x0), 1):
+            continue
+        mieux = (x1 > x0) == up
+        signaux.append({"key": key, "label": label, "sens": "hausse" if x1 > x0 else "baisse",
+                        "qualite": "good" if mieux else "bad", "avant": x0, "apres": x1})
+    nouveaux = [p for p in dernier["score"]["plafonds"] if p not in precedent["score"]["plafonds"]]
+    return {"depuis": precedent["exercice"], "delta": delta, "niveau": niveau, "signaux": signaux,
+            "ruptures": nouveaux}
+
+
+def resume_executif(views: list[dict], params: dict) -> dict | None:
+    if not views:
+        return None
+    dernier = views[-1]
+    precedent = next((v for v in views if v["id"] == dernier["n1_id"]), None)
+    notes = sorted(dernier["score"]["notes_p1"], key=lambda n: n["note"])
+    forces = [n for n in reversed(notes) if n["note"] >= FORCE_MIN][:3]
+    risques = [{"type": "garde-fou", "texte": p} for p in dernier["score"]["plafonds"]]
+    risques += [{"type": "ratio", **n} for n in notes if n["note"] <= RISQUE_MAX][:max(0, 3 - len(risques))]
+
+    verifs: list[dict] = []
+    if any("EBE négatif" in p for p in dernier["score"]["plafonds"]):
+        verifs.append({"texte": "Comprendre la cause de l'EBE négatif : charges exceptionnelles, perte d'un client, "
+                                "hausse des coûts.", "source": "garde-fou"})
+    for fam in dict.fromkeys(r["famille"] for r in risques if r["type"] == "ratio"):
+        if fam in VERIFICATIONS:
+            verifs.append({"texte": VERIFICATIONS[fam], "source": fam})
+    if len(views) < 3:
+        verifs.append({"texte": f"Obtenir les liasses manquantes : {len(views)} exercice(s) sur les 3 attendus.",
+                       "source": "donnees"})
+    if dernier["duree_mois"] not in (None, 12):
+        verifs.append({"texte": f"L'exercice {dernier['exercice']} dure {dernier['duree_mois']} mois : "
+                                "ramener les montants sur 12 mois avant de comparer.", "source": "donnees"})
+    if "PRIX" not in params:
+        verifs.append({"texte": "Saisir le prix demandé (onglet Hypothèses) pour obtenir la note de prix.",
+                       "source": "parametre"})
+
+    return {
+        "exercice": dernier["exercice"],
+        "nb_exercices": len(views),
+        "scores": [{"exercice": v["exercice"], "score": v["score"]["score"], "classe": v["score"]["classe"]} for v in views],
+        "tendance": _tendance(dernier, precedent),
+        "confiance": dernier["score"]["confiance"],
+        "indicatif": dernier["score"]["indicatif"],
+        "forces": forces,
+        "risques": risques,
+        "verifications": verifs,
+        "seuils": {"tendance": SEUILS_TENDANCE, "force": FORCE_MIN, "risque": RISQUE_MAX},
     }
 
 
