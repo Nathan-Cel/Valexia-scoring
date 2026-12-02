@@ -11,8 +11,8 @@
   une fusion ou une cession d'activité ne se voit pas dans la liasse.
 - **Données de test** : 6 exercices réels lisibles (2 entreprises) ; le reste du Golden Dataset est synthétique.
 - **Rapport IA** : le contrôle porte sur les nombres, pas sur le raisonnement ; jamais testé avec un vrai appel.
-- **Valorisation** : PRIX, WACC et FCF prévisionnels sont saisis à la main ; pas de faisabilité du financement
-  (SCRUM-106).
+- **Valorisation et financement** : prix, WACC, flux prévisionnels et plan de financement sont saisis à la main ;
+  le cash-flow disponible est estimé (EBE normatif − IS − dotations), sans plan d'affaires.
 
 ## Dette technique
 

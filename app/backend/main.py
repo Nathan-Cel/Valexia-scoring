@@ -171,6 +171,14 @@ class ParamsIn(BaseModel):
     PRIX: float | None = None
     WACC: float | None = None
     FCF_PREV: list[float] | None = None
+    APPORT: float | None = None
+    DETTE_ACQ: float | None = None
+    TAUX_DETTE: float | None = None
+    DUREE_DETTE: int | None = None
+    CREDIT_VENDEUR: float | None = None
+    DUREE_CV: int | None = None
+    BESOIN_BFR: float | None = None
+    INVEST_REPRISE: float | None = None
 
 
 class CompanyPatch(BaseModel):
@@ -189,7 +197,8 @@ def patch_company(company_id: int, body: CompanyPatch):
     params = None
     if body.params is not None:
         p = body.params
-        numbers = [x for x in (p.PRIX, p.WACC, *(p.FCF_PREV or [])) if x is not None]
+        montants = (p.APPORT, p.DETTE_ACQ, p.CREDIT_VENDEUR, p.BESOIN_BFR, p.INVEST_REPRISE)
+        numbers = [x for x in (p.PRIX, p.WACC, p.TAUX_DETTE, *montants, *(p.FCF_PREV or [])) if x is not None]
         if not all(math.isfinite(x) for x in numbers):
             raise HTTPException(422, "Valeur numérique invalide.")
         if p.PRIX is not None and p.PRIX <= 0:
@@ -198,6 +207,12 @@ def patch_company(company_id: int, body: CompanyPatch):
             raise HTTPException(422, "Le WACC doit être compris entre 0 % et 100 % (exclus).")
         if p.FCF_PREV is not None and not 1 <= len(p.FCF_PREV) <= 30:
             raise HTTPException(422, "Saisir entre 1 et 30 années de free cash flows prévisionnels.")
+        if any(x is not None and x < 0 for x in montants):
+            raise HTTPException(422, "Les montants du plan de financement ne peuvent pas être négatifs.")
+        if p.TAUX_DETTE is not None and not 0 <= p.TAUX_DETTE < 1:
+            raise HTTPException(422, "Le taux de la dette doit être compris entre 0 % et 100 %.")
+        if any(d is not None and not 1 <= d <= 30 for d in (p.DUREE_DETTE, p.DUREE_CV)):
+            raise HTTPException(422, "Les durées d'emprunt doivent être comprises entre 1 et 30 ans.")
         params = p.model_dump()
     store.update_company(company_id, name, params)
     return _view(company_id)

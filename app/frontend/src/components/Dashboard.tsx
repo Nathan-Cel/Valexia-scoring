@@ -3,7 +3,7 @@
 //   2. Famille : les ratios de la famille en liste, avec son graphique
 //   3. Détail d'un ratio (feuille latérale) : calcul décomposé jusqu'à la liasse
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react'
-import { api, ApiError, type Company, type Exercise, type Family, type Glossary, type ParamKey, type PdfTarget, type Rating, type RatioMeta, type ScoreClass, type ValexiaScore } from '../api'
+import { api, ApiError, type FinKey, type Company, type Exercise, type Family, type Glossary, type ParamKey, type PdfTarget, type Rating, type RatioMeta, type ScoreClass, type ValexiaScore } from '../api'
 import { dateFr, euros, formatRatio, formatTerm, siretFr } from '../format'
 import { EvolutionChart, SigChart, StructureChart } from './Charts'
 import { Compare } from './Compare'
@@ -12,6 +12,7 @@ import { GlossaryProvider, Term, TermInfo, useGlossary } from './Glossary'
 import { OverridesCard } from './Missing'
 import { FindInPdfButton, PdfFind } from './PdfFind'
 import { Retraitements } from './Retraitements'
+import { Valorisation } from './Valorisation'
 import { RatioList, RatioSheet, sortRatios, trendOf, TrendText } from './Ratios'
 import { DropZone } from './Upload'
 import { Banner, Button, ButtonGroup, FilterChip, Icon, IconButton, RATING, RatingChip, Tabs } from './ui'
@@ -176,6 +177,7 @@ export function Dashboard({ company, glossary, busy, onFiles, onChanged, onDelet
                 {tab === 'hypotheses' && (
                   <>
                     <ParamsTab company={company} focus={focusParam} onChanged={onChanged} notify={notify} />
+                    {company.valorisation && <Valorisation v={company.valorisation} />}
                     <OverridesCard exercise={exercise} onChanged={onChanged} notify={notify} />
                   </>
                 )}
@@ -575,7 +577,7 @@ const show = (n: number | null | undefined) => (n == null ? '' : String(n).repla
 
 function TextField({ label, suffix, help, error, value, onChange, inputRef, term, placeholder }: {
   label: string; suffix: string; help: string; error: string | null; value: string; onChange: (v: string) => void
-  inputRef?: Ref<HTMLInputElement>; term: string; placeholder?: string
+  inputRef?: Ref<HTMLInputElement>; term?: string; placeholder?: string
 }) {
   return (
     <div className={`field ${error ? 'invalid' : ''}`}>
@@ -588,12 +590,24 @@ function TextField({ label, suffix, help, error, value, onChange, inputRef, term
             <span className="text-field-suffix">{suffix}</span>
           </span>
         </label>
-        <TermInfo k={term} />
+        {term && <TermInfo k={term} />}
       </div>
       {error ? <span className="field-supporting field-error"><Icon name="error" size={16} fill />{error}</span> : <span className="field-supporting">{help}</span>}
     </div>
   )
 }
+
+// champs du plan de financement (SCRUM-106), enregistrés avec les autres hypothèses
+const FINANCEMENT: { key: FinKey; label: string; unit: '€' | '%' | 'ans'; placeholder: string; help: string; error: string }[] = [
+  { key: 'APPORT', label: 'Apport du repreneur', unit: '€', placeholder: '300 000', help: 'Fonds propres apportés.', error: 'Saisir un montant positif en euros.' },
+  { key: 'DETTE_ACQ', label: 'Dette d’acquisition', unit: '€', placeholder: '600 000', help: 'Emprunt bancaire pour racheter les titres.', error: 'Saisir un montant positif en euros.' },
+  { key: 'TAUX_DETTE', label: 'Taux de la dette', unit: '%', placeholder: '4,5', help: 'Taux annuel de l’emprunt.', error: 'Saisir un taux entre 0 et 100 %.' },
+  { key: 'DUREE_DETTE', label: 'Durée de la dette', unit: 'ans', placeholder: '7', help: 'Remboursée par annuités constantes (7 ans si vide).', error: 'Saisir un nombre entier d’années, de 1 à 30.' },
+  { key: 'CREDIT_VENDEUR', label: 'Crédit vendeur', unit: '€', placeholder: '0', help: 'Part du prix payée plus tard au cédant, sans intérêts.', error: 'Saisir un montant positif en euros.' },
+  { key: 'DUREE_CV', label: 'Durée du crédit vendeur', unit: 'ans', placeholder: '2', help: 'Remboursé par parts égales (1 an si vide).', error: 'Saisir un nombre entier d’années, de 1 à 30.' },
+  { key: 'BESOIN_BFR', label: 'BFR à financer', unit: '€', placeholder: '0', help: 'Trésorerie à apporter pour le cycle d’exploitation.', error: 'Saisir un montant positif en euros.' },
+  { key: 'INVEST_REPRISE', label: 'Investissements à financer', unit: '€', placeholder: '0', help: 'Investissements prévus dès la reprise.', error: 'Saisir un montant positif en euros.' },
+]
 
 function ParamsTab({ company, focus, onChanged, notify }: {
   company: Company; focus: ParamKey | null; onChanged: (c: Company) => void; notify: (m: string, level?: 'error') => void
@@ -601,6 +615,17 @@ function ParamsTab({ company, focus, onChanged, notify }: {
   const [prix, setPrix] = useState(show(company.params.PRIX))
   const [wacc, setWacc] = useState(show(company.params.WACC == null ? null : Math.round(company.params.WACC * 1e4) / 100))
   const [flows, setFlows] = useState<string[]>(company.params.FCF_PREV?.map(show) ?? [''])
+  // taux saisi en %, montants en €, durées en années
+  const [fin, setFin] = useState(() => Object.fromEntries(FINANCEMENT.map((f) => {
+    const v = company.params[f.key]
+    return [f.key, show(v == null ? null : f.unit === '%' ? Math.round(v * 1e4) / 100 : v)]
+  })) as Record<FinKey, string>)
+  const finN = Object.fromEntries(FINANCEMENT.map((f) => [f.key, parseNumber(fin[f.key])])) as Record<FinKey, number | null>
+  const finErrors = Object.fromEntries(FINANCEMENT.map((f) => {
+    const n = finN[f.key]
+    const bad = Number.isNaN(n) || (n !== null && (n < 0 || (f.unit === '%' && n >= 100) || (f.unit === 'ans' && !(Number.isInteger(n) && n >= 1 && n <= 30))))
+    return [f.key, bad ? f.error : null]
+  })) as Record<FinKey, string | null>
   const [saving, setSaving] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const refs = { PRIX: useRef<HTMLInputElement>(null), WACC: useRef<HTMLInputElement>(null), FCF_PREV: useRef<HTMLInputElement>(null) }
@@ -620,7 +645,7 @@ function ParamsTab({ company, focus, onChanged, notify }: {
     flows: flowsN.some((f) => Number.isNaN(f)) ? 'Chaque année doit être un montant en euros (négatif possible).'
       : flowsN.some((f, i) => f === null && flowsN.slice(i + 1).some((g) => g !== null)) ? 'Une année intermédiaire est vide : saisir 0 s’il n’y a pas de flux.' : null,
   }
-  const valid = !errors.prix && !errors.wacc && !errors.flows
+  const valid = !errors.prix && !errors.wacc && !errors.flows && Object.values(finErrors).every((e) => !e)
   const err = (message: string | null) => (submitted ? message : null)
 
   const save = async (e: FormEvent) => {
@@ -630,7 +655,10 @@ function ParamsTab({ company, focus, onChanged, notify }: {
     setSaving(true)
     try {
       onChanged(await api.patchCompany(company.id, {
-        params: { PRIX: prixN, WACC: waccN === null ? null : waccN / 100, FCF_PREV: filledFlows.length ? (filledFlows as number[]) : null },
+        params: {
+          PRIX: prixN, WACC: waccN === null ? null : waccN / 100, FCF_PREV: filledFlows.length ? (filledFlows as number[]) : null,
+          ...(Object.fromEntries(FINANCEMENT.map((f) => [f.key, finN[f.key] === null ? null : f.unit === '%' ? finN[f.key]! / 100 : finN[f.key]])) as Record<FinKey, number | null>),
+        },
       }))
       notify('Hypothèses enregistrées, ratios recalculés.')
     } catch (error) {
@@ -671,9 +699,17 @@ function ParamsTab({ company, focus, onChanged, notify }: {
           : <span className="field-supporting">Flux annuels attendus après la reprise, utilisés pour la VAN.</span>}
       </fieldset>
 
+      <fieldset className="field">
+        <legend className="field-legend">Plan de financement de la reprise</legend>
+        {FINANCEMENT.map((f) => (
+          <TextField key={f.key} label={f.label} suffix={f.unit} value={fin[f.key]} placeholder={f.placeholder}
+            onChange={(v) => setFin({ ...fin, [f.key]: v })} help={f.help} error={err(finErrors[f.key])} />
+        ))}
+      </fieldset>
+
       <div className="form-actions">
         <Button variant="filled" type="submit" icon="check" disabled={saving}>{saving ? 'Enregistrement…' : 'Enregistrer et recalculer'}</Button>
-        <Button disabled={saving} onClick={() => { setPrix(''); setWacc(''); setFlows(['']); setSubmitted(false) }}>Tout effacer</Button>
+        <Button disabled={saving} onClick={() => { setPrix(''); setWacc(''); setFlows(['']); setFin(Object.fromEntries(FINANCEMENT.map((f) => [f.key, ''])) as Record<FinKey, string>); setSubmitted(false) }}>Tout effacer</Button>
       </div>
     </form>
   )

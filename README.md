@@ -12,6 +12,7 @@ il extrait la liasse fiscale, calcule 66 ratios financiers, le VALEXIA score, le
 | `module_controles/` | Contrôles comptables de chaque liasse : totaux et sous-totaux, résultat, brut − amortissements = net, cohérence avec la liasse N-1 (2058-C), doublons ; et la série des 3 derniers exercices : tous présents, même entreprise (SIREN), comparables (12 mois, même date de clôture, même régime). Les écarts sont signalés dans l'interface. |
 | `module_score/` | VALEXIA score annuel et sur 3 ans, Trend Indicator, Confidence Score, versions des poids, AHP. |
 | `module_risques/` | Risk Engine : alertes Critical, Major et Warning. |
+| `module_valorisation/` | Valorisation approfondie et faisabilité du financement de la reprise. |
 | `module_rapport/` | Brique IA : rapport financier utilisateur rédigé par Claude à partir des calculs. |
 | `benchmark/` | Golden Dataset synthétique et analyse de sensibilité. |
 | `documentation/` | Documentation technique (architecture, méthode, ratios, API, licences, limites). |
