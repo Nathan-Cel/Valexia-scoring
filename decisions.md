@@ -47,3 +47,15 @@ Choix faits sans validation de l'équipe ni de M. Akbi, à revoir ensemble. Chaq
 - **EBE négatif récurrent** exige que le dernier exercice soit négatif : un EBE redevenu positif ne déclenche rien.
 - **Les garde-fous du score ne changent pas** : le Risk Engine ne modifie pas le score, il s'affiche à côté.
 - **Nouveau module `module_risques`** à la racine, comme les autres briques.
+
+## SCRUM-100 – Brique IA
+
+- **Fournisseur : Claude (Anthropic), modèle `claude-opus-5-5`**, effort `high`, sortie structurée. Pas de modèle
+  local : la qualité de rédaction prime pour un rapport destiné au repreneur. Coût : un appel par clic.
+  → `module_rapport/__init__.py` (`MODELE`).
+- **Repli automatique** en cas de refus du modèle (`fallbacks="default"`).
+- **Les faits sont pré-formatés** (« 1 347 936 € ») : le modèle recopie, ne calcule pas. Tout nombre absent des
+  faits est signalé dans le rapport, pas supprimé. Les entiers ≤ 10 sont admis sans contrôle.
+- **Rapport en Markdown** téléchargé, pas de PDF ni d'affichage dans l'interface.
+- **Génération à la demande** (bouton), jamais automatique, et rien n'est enregistré en base.
+- **Jamais testé avec un vrai appel** : aucune clé API disponible. À essayer avant la démo.

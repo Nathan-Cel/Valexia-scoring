@@ -45,6 +45,9 @@ export CSV). L'emplacement du VALEXIA score est réservé. Chaque terme financie
 définitions, seuils d'appréciation et familles sont dans `module_ratios/glossaire.py` (proposition à valider).
 Le thème Material 3 Expressive est généré par `node app/frontend/scripts/gen-theme.mjs`. Les données restent dans `app/data/` (non versionné).
 
+Le bouton **Rapport IA** rédige le rapport financier utilisateur avec Claude (`module_rapport`) : définir
+`ANTHROPIC_API_KEY` avant `bash app/run.sh`. Chaque génération est un appel payant.
+
 Pour développer l'interface : `.venv/bin/python -m uvicorn app.backend.main:app --port 8000` dans un terminal et
 `npm run dev` dans `app/frontend/` (rechargement à chaud).
 

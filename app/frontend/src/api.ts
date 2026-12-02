@@ -411,6 +411,8 @@ export const api = {
   },
   pageImageUrl: (exerciseId: number, page: number) => `/api/exercises/${exerciseId}/pages/${page}.png`,
   pdfUrl: (exerciseId: number, page?: number) => `/api/exercises/${exerciseId}/pdf` + (page ? `#page=${page}` : ''),
+  /** rapport financier rédigé par IA (SCRUM-100) : appel payant, à la demande */
+  rapport: (companyId: number) => request<{ markdown: string; filename: string }>(`/api/companies/${companyId}/rapport`, json('POST')),
   csvUrl: (companyId: number, exerciseId?: number) =>
     `/api/companies/${companyId}/export.csv` + (exerciseId ? `?exercise_id=${exerciseId}` : ''),
 }
