@@ -17,13 +17,25 @@ from module_score.confiance import controles_depuis, evaluer_confiance
 from module_score.pluriannuel import score_global
 from module_score.tendance import tendance
 from module_risques import detecter
+from module_valorisation import financement, valorisation
 
 # Paramètres saisis par l'utilisateur (absents des liasses)
 USER_PARAMS = {
     "PRIX": "Prix d'acquisition",
     "WACC": "Coût du capital (WACC)",
     "FCF_PREV": "Free cash flows prévisionnels",
+    # plan de financement de la reprise (SCRUM-106)
+    "APPORT": "Apport du repreneur",
+    "DETTE_ACQ": "Dette d'acquisition",
+    "TAUX_DETTE": "Taux de la dette d'acquisition",
+    "DUREE_DETTE": "Durée de la dette d'acquisition (années)",
+    "CREDIT_VENDEUR": "Crédit vendeur",
+    "DUREE_CV": "Durée du crédit vendeur (années)",
+    "BESOIN_BFR": "BFR à financer à la reprise",
+    "INVEST_REPRISE": "Investissements à financer à la reprise",
 }
+FINANCEMENT = ("APPORT", "DETTE_ACQ", "TAUX_DETTE", "DUREE_DETTE", "CREDIT_VENDEUR", "DUREE_CV", "BESOIN_BFR",
+               "INVEST_REPRISE")
 PARAM_LABELS = {
     **USER_PARAMS,
     "TAUX_IS": "Taux d'impôt sur les sociétés",
@@ -403,7 +415,8 @@ def company_view(company: dict, exercises: list[dict]) -> dict:
         "exercises": views,
         "resume": resume_executif(views, params, controles_serie),
         "controles_serie": [c.to_dict() for c in controles_serie],
-        "ebe_normatif": rt.ebe_normatif([(v["exercice"], v["ebe"]["ebe_retraite"]) for v in views]),
+        "ebe_normatif": (normatif := rt.ebe_normatif([(v["exercice"], v["ebe"]["ebe_retraite"]) for v in views])),
+        "valorisation": _valorisation(views, params, normatif),
         "categories_retraitement": rt.CATEGORIES,
     }
 
@@ -426,6 +439,23 @@ VERIFICATIONS = {
     "R08": "Vérifier les investissements à venir et la capacité de remboursement.",
     "R10": "Demander les relevés bancaires et l'état des concours à court terme.",
 }
+
+
+def _valorisation(views: list[dict], params: dict, normatif: dict | None) -> dict | None:
+    """Valorisation et faisabilité du financement (SCRUM-106), sur le dernier exercice ; None sans prix."""
+    if not views or not params.get("PRIX"):
+        return None
+    v = views[-1]
+    ebe_normatif = normatif["moyenne_ponderee"] if normatif else None
+    ebes = {"EBE comptable": v["kpis"]["EBE"], "EBE retraité": v["ebe"]["ebe_retraite"], "EBE normatif": ebe_normatif}
+    sortie = valorisation(params["PRIX"], v["kpis"]["DETTE_NETTE"], ebes, params.get("WACC"), params.get("FCF_PREV"))
+    if params.get("APPORT") is not None or params.get("DETTE_ACQ") is not None:
+        p = {k: params.get(k) for k in FINANCEMENT}
+        sortie["financement"] = financement(
+            params["PRIX"], p["APPORT"] or 0, p["DETTE_ACQ"] or 0, p["TAUX_DETTE"] or 0, int(p["DUREE_DETTE"] or 7),
+            p["CREDIT_VENDEUR"] or 0, int(p["DUREE_CV"] or 1), p["BESOIN_BFR"] or 0, p["INVEST_REPRISE"] or 0,
+            ebe_normatif, v["values"].get("DOT_AM", {}).get("value") or 0, DEFAULT_PARAMS["TAUX_IS"])
+    return sortie
 
 
 def _trois_ans(views: list[dict]) -> list[dict]:

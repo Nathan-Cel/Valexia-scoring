@@ -68,3 +68,16 @@ Choix faits sans validation de l'équipe ni de M. Akbi, à revoir ensemble. Chaq
   résultats réels sont dans `documentation/benchmark.md`.
 - **Variations testées** : poids ± 5 points, bornes ± 10 %, limites de classes ± 2 points. Les plafonds et les
   seuils du Risk Engine ne sont pas encore inclus.
+
+## SCRUM-106 – Valorisation approfondie et faisabilité du financement
+
+- **Seuils bancaires usuels, non validés** : apport ≥ 30 % des besoins, dette d'acquisition ≤ 4 années d'EBE
+  normatif, DSCR ≥ 1,25 (confortable), < 1 (non remboursable). → constantes de `module_valorisation/__init__.py`.
+- **Cash-flow disponible = EBE normatif − IS théorique (25 %) − investissements de maintien**, estimés égaux aux
+  dotations aux amortissements du dernier exercice. Pas de remontée de dividendes holding modélisée.
+- **Dette remboursée par annuités constantes** (7 ans par défaut), **crédit vendeur sans intérêts** remboursé par
+  parts égales (1 an par défaut).
+- **Calcul sur le dernier exercice** uniquement ; le plan de financement n'est calculé que si l'apport ou la dette
+  est saisi. La valorisation n'entre toujours pas dans le score.
+- **Multiples sur 3 bases** (EBE comptable, retraité, normatif) ; pas de multiple sur un EBE négatif.
+- **Affichage dans l'onglet Hypothèses**, sous le formulaire.

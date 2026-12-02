@@ -44,6 +44,7 @@ PDF de liasse ──► module_extraction ──► liasse (dict par exercice, a
 | `module_score` | Score, versions des poids, score global, tendance, Confidence Score, AHP, comparaison | `calculer_score` |
 | `module_risques` | Risk Engine | `detecter` |
 | `module_rapport` | Brique IA | `faits_depuis_vue`, `generer` |
+| `module_valorisation` | Valorisation approfondie (VE, multiples, VAN détaillée) et faisabilité du financement | `valorisation`, `financement` |
 | `benchmark` | Golden Dataset et sensibilité | `python -m benchmark.golden` |
 | `app/backend` | API, base SQLite (`app/data/`, non versionnée), surlignage dans le PDF | `app.backend.main:app` |
 | `app/frontend` | Interface React : Synthèse, Comparatif, ratios, liasse, hypothèses, EBE retraité | `npm run build` |
@@ -59,7 +60,7 @@ Documentation interactive générée par FastAPI : `http://localhost:8000/docs` 
 |---|---|
 | `GET /api/companies`, `GET /api/companies/{id}` | Liste des entreprises ; analyse complète d'une entreprise |
 | `POST /api/upload` | Dépôt de PDF (rattachés à l'entreprise par SIREN) |
-| `PATCH`, `DELETE /api/companies/{id}`, `POST …/restore` | Nom et hypothèses (PRIX, WACC, FCF_PREV) ; suppression réversible |
+| `PATCH`, `DELETE /api/companies/{id}`, `POST …/restore` | Nom et hypothèses (prix, WACC, flux prévisionnels, plan de financement) ; suppression réversible |
 | `DELETE /api/exercises/{id}`, `POST …/restore` | Suppression réversible d'un exercice |
 | `PATCH /api/exercises/{id}/overrides` | Saisie manuelle d'une donnée, avec historique |
 | `POST /api/exercises/{id}/retraitements`, `PATCH`, `DELETE /api/retraitements/{id}` | Retraitements de l'EBE |

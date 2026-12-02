@@ -178,10 +178,32 @@ export interface Exercise {
   liasse: Record<'actif' | 'passif' | 'compte_resultat' | 'annexes', Record<string, LiasseLine>>
 }
 
-export interface Params {
+/** plan de financement de la reprise (SCRUM-106) */
+export type FinKey = 'APPORT' | 'DETTE_ACQ' | 'TAUX_DETTE' | 'DUREE_DETTE' | 'CREDIT_VENDEUR' | 'DUREE_CV' | 'BESOIN_BFR' | 'INVEST_REPRISE'
+
+export interface Params extends Record<FinKey, number | null> {
   PRIX: number | null
   WACC: number | null
   FCF_PREV: number[] | null
+}
+
+/** valorisation approfondie et faisabilité du financement (module_valorisation) */
+export interface Valorisation {
+  prix_titres: number
+  dette_nette: number | null
+  valeur_entreprise: number | null
+  multiples: { ebe: string; montant: number | null; prix_sur_ebe: number | null; ve_sur_ebe: number | null }[]
+  van: {
+    taux: number; flux: { annee: number; flux: number; facteur: number; actualise: number }[]
+    somme_actualisee: number; investissement: number; van: number; tri: number | null
+  } | null
+  financement?: {
+    besoins: { prix: number; bfr: number; investissements: number; total: number }
+    ressources: { apport: number; dette: number; credit_vendeur: number; total: number }
+    service_dette: number; cash_flow_disponible: number | null; dscr: number | null; levier: number | null
+    controles: { libelle: string; ok: boolean | null; detail: string }[]
+    faisable: boolean
+  }
 }
 
 export interface Company {
@@ -193,6 +215,7 @@ export interface Company {
   exercises: Exercise[]
   resume: ExecutiveSummary | null
   ebe_normatif: EbeNormatif | null
+  valorisation: Valorisation | null
   categories_retraitement: Record<string, string>
 }
 
