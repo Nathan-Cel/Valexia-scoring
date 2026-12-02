@@ -207,8 +207,8 @@ def test_nombre_de_ratios_calcules(resultats):
 def test_score_valexia(resultats):
     from module_score import calculer_score
     s22, s23 = calculer_score(resultats[2022]), calculer_score(resultats[2023])
-    assert (s22.score, s22.classe) == (77.9, "B")
-    assert (s23.score, s23.classe) == (66.8, "B")
+    assert (s22.score, s22.classe) == (78.9, "B")
+    assert (s23.score, s23.classe) == (64.9, "C")
     assert s22.plafonds_appliques == s23.plafonds_appliques == []
 
 

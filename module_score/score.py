@@ -122,8 +122,9 @@ def _recommandation(classe: str | None, note_prix: float | None, indicatif: bool
     return reco + (" (indicatif : données incomplètes)" if indicatif else "")
 
 
-def calculer_score(resultats: Mapping[str, RatioResult]) -> ScoreResult:
-    """VALEXIA score à partir de {id: RatioResult} (sortie de module_ratios.calculer_tout)."""
+def calculer_score(resultats: Mapping[str, RatioResult], version: str = config.VERSION) -> ScoreResult:
+    """VALEXIA score à partir de {id: RatioResult} (sortie de module_ratios.calculer_tout), avec les poids des
+    familles de la version de paramètres demandée (config.POIDS_FAMILLES)."""
     notes: list[NoteRatio] = []
     for rid, res in resultats.items():
         spec = RATIOS[rid]
@@ -132,7 +133,8 @@ def calculer_score(resultats: Mapping[str, RatioResult]) -> ScoreResult:
 
     familles: list[NoteFamille] = []
     somme, somme_poids, conf_num, conf_den = 0.0, 0.0, 0.0, 0.0
-    for num, (nom, poids) in config.FAMILLES.items():
+    for num, poids in config.POIDS_FAMILLES[version].items():
+        nom = config.NOMS_FAMILLES[num]
         notes_f = [n for n in notes if n.famille == num]
         note_f, poids_ok, poids_tot = _moyenne_famille(notes_f)
         familles.append(NoteFamille(num, nom, poids, None if note_f is None else round(note_f, 1),
@@ -176,4 +178,5 @@ def calculer_score(resultats: Mapping[str, RatioResult]) -> ScoreResult:
         recommandation=_recommandation(classe, note_prix, indicatif),
         familles=familles,
         ratios=notes,
+        version=version,
     )
