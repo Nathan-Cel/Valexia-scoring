@@ -1,7 +1,7 @@
 # Valexia scoring engine
 
 Moteur d'analyse financière du projet VALEXIA (Clinique de l'IA, PGE3) : à partir des bilans PDF d'une entreprise,
-il extrait la liasse fiscale, calcule 66 ratios financiers et, à terme, produit le VALEXIA score et une recommandation.
+il extrait la liasse fiscale, calcule 66 ratios financiers, le VALEXIA score, les alertes de risque et une recommandation.
 
 ## Structure
 
@@ -10,6 +10,12 @@ il extrait la liasse fiscale, calcule 66 ratios financiers et, à terme, produit
 | `module_extraction/` | Lit les formulaires DGFiP 2050 à 2053 et quelques lignes des annexes 2054 à 2059-E (régime réel normal), ou 2033-A, B, C et E (régime simplifié), d'un PDF et les convertit en JSON (un fichier par exercice). |
 | `module_ratios/` | Les 66 ratios du catalogue VALEXIA, une fonction par ratio, avec la traçabilité de chaque donnée. |
 | `module_controles/` | Contrôles comptables de chaque liasse : totaux et sous-totaux, résultat, brut − amortissements = net, cohérence avec la liasse N-1 (2058-C), doublons ; et la série des 3 derniers exercices : tous présents, même entreprise (SIREN), comparables (12 mois, même date de clôture, même régime). Les écarts sont signalés dans l'interface. |
+| `module_score/` | VALEXIA score annuel et sur 3 ans, Trend Indicator, Confidence Score, versions des poids, AHP. |
+| `module_risques/` | Risk Engine : alertes Critical, Major et Warning. |
+| `module_rapport/` | Brique IA : rapport financier utilisateur rédigé par Claude à partir des calculs. |
+| `benchmark/` | Golden Dataset synthétique et analyse de sensibilité. |
+| `documentation/` | Documentation technique (architecture, méthode, ratios, API, licences, limites). |
+| `decisions.md` | Choix faits sans validation de l'équipe, à revoir ensemble. |
 | `app/` | Interface locale : une entreprise par entrée, dépôt des PDF, tableau de bord (API FastAPI + React). |
 | `pipeline.ipynb` | Pipeline étape par étape : extraction, puis calcul des ratios dans un DataFrame. |
 | `tests/` | Tests unitaires (pytest) : ratios, agrégats, score, liaison N-1, lecture des nombres. |
@@ -41,7 +47,7 @@ bash app/run.sh        # construit l'interface au besoin, puis ouvre http://loca
 Node.js est nécessaire pour la première construction. Chaque entrée de la barre latérale est une entreprise :
 on y dépose ses bilans PDF (reconnus par SIRET, exercice N-1 relié automatiquement) et on obtient le tableau de bord
 (chiffres clés, graphiques, 66 ratios avec leur traçabilité, liasse extraite, saisie de PRIX / WACC / FCF_PREV,
-export CSV). L'emplacement du VALEXIA score est réservé. Chaque terme financier est cliquable (définition, valeur, calcul) ;
+export CSV). Chaque terme financier est cliquable (définition, valeur, calcul) ;
 définitions, seuils d'appréciation et familles sont dans `module_ratios/glossaire.py` (proposition à valider).
 Le thème Material 3 Expressive est généré par `node app/frontend/scripts/gen-theme.mjs`. Les données restent dans `app/data/` (non versionné).
 
