@@ -432,8 +432,11 @@ def export_csv(company_id: int, exercise_id: int | None = None):
 def rapport(company_id: int):
     """Rapport financier utilisateur rédigé par IA à partir des calculs vérifiés (SCRUM-100).
 
+    Le texte cite les chiffres par référence ({{CA_2025}}) : l'interface les rend cliquables jusqu'à leur source.
     Fournisseur au choix (API compatible OpenAI) : VALEXIA_LLM_MODEL et VALEXIA_LLM_API_KEY, voir module_rapport.
     """
+    from datetime import datetime
+
     import openai
 
     import module_rapport
@@ -445,7 +448,8 @@ def rapport(company_id: int):
         config = module_rapport.config_llm()
     except module_rapport.ConfigurationIA as e:
         raise HTTPException(503, f"Rapport IA indisponible : {e}.")
-    faits = module_rapport.faits_depuis_vue(view)
+    refs = module_rapport.references_depuis_vue(view)
+    faits = module_rapport.faits_depuis_vue(view, refs)
     try:
         texte = module_rapport.generer(faits, config=config)
     except openai.AuthenticationError:
@@ -454,16 +458,64 @@ def rapport(company_id: int):
         raise HTTPException(503, f"Modèle « {config.modele} » introuvable chez {config.fournisseur} : "
                                  "vérifier VALEXIA_LLM_MODEL.")
     except openai.RateLimitError:
-        raise HTTPException(429, "Trop de demandes au service IA (ou crédit épuisé) : réessayer plus tard.")
+        raise HTTPException(429, f"Limite d'utilisation atteinte chez {config.fournisseur} (demandes ou jetons par minute, "
+                                 "ou crédit épuisé) : attendre une minute puis réessayer.")
+    except openai.BadRequestError as e:
+        raise HTTPException(502, f"Requête refusée par {config.fournisseur} : {str(e.message)[:300]}")
     except openai.APIStatusError as e:
-        raise HTTPException(502, f"Le service IA a répondu par une erreur ({e.status_code}).")
+        if e.status_code == 413:   # Groq : la demande dépasse ce qu'il reste de jetons pour la minute en cours
+            raise HTTPException(429, f"Demande trop volumineuse pour la limite de jetons par minute de votre compte "
+                                     f"{config.fournisseur} : attendre une minute puis réessayer.")
+        raise HTTPException(502, f"Le service IA a répondu par une erreur ({e.status_code}) : {str(e.message)[:200]}")
     except openai.APIConnectionError:
         raise HTTPException(503, f"Service IA injoignable ({config.base_url}) : vérifier la connexion.")
     except RuntimeError as e:
         raise HTTPException(502, str(e))
-    md = module_rapport.markdown(faits, texte, module_rapport.verifier(texte, faits), config.libelle)
+    controle = module_rapport.verifier(texte, faits, refs)
     safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in view["name"])
-    return {"markdown": md, "filename": f"rapport_{safe}.md"}
+    return {
+        "rapport": texte.model_dump(),
+        "references": refs,
+        "controle": controle,
+        "entreprise": view["name"],
+        "exercices": faits["exercices_analyses"],
+        "recommandation": faits["moteur"]["recommandation"],
+        "modele": config.libelle,
+        "genere_le": datetime.now().isoformat(timespec="minutes"),
+        "markdown": module_rapport.markdown(faits, texte, controle, refs, config.libelle),
+        "filename": f"rapport_{safe}.md",
+    }
+
+
+class RapportPdf(BaseModel):
+    """Rapport déjà rédigé (réponse de /rapport), à mettre en page : pas de nouvel appel au modèle."""
+    rapport: dict
+    modele: str = "modèle de langage"
+    genere_le: str | None = None
+
+
+@app.post("/api/companies/{company_id}/rapport/pdf")
+def rapport_pdf(company_id: int, body: RapportPdf):
+    """Le rapport IA en PDF. Les chiffres sont repris du moteur (pas du navigateur) et renvoient à leur source."""
+    from pydantic import ValidationError
+
+    import module_rapport
+    from module_rapport.pdf import pdf
+
+    view = _view(company_id)
+    if not view["exercises"]:
+        raise HTTPException(404, "Aucun exercice à analyser.")
+    try:
+        texte = module_rapport.Rapport.model_validate(body.rapport)
+    except ValidationError:
+        raise HTTPException(422, "Rapport invalide : le régénérer avant de l'exporter.")
+    refs = module_rapport.references_depuis_vue(view)
+    faits = module_rapport.faits_depuis_vue(view, refs)
+    octets = pdf(faits, texte, module_rapport.verifier(texte, faits, refs), refs, analysis.glossary(),
+                 {e["id"]: e["fichier"] for e in view["exercises"]}, body.modele, body.genere_le)
+    safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in view["name"])
+    return Response(octets, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="rapport_{safe}.pdf"'})
 
 
 @app.api_route("/api/{path:path}", methods=["GET", "POST", "PATCH", "DELETE"])

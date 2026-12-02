@@ -57,11 +57,23 @@ Choix faits sans validation de l'équipe ni de M. Akbi, à revoir ensemble. Chaq
 - **Sortie JSON demandée dans la consigne** (avec le schéma) puis validée par Pydantic, une nouvelle tentative si
   la réponse est invalide : le mode « sortie structurée » n'existe pas chez tous les fournisseurs.
 - **Plus de repli automatique** en cas de refus (propre à l'API Anthropic) : le refus est affiché.
-- **Les faits sont pré-formatés** (« 1 347 936 € ») : le modèle recopie, ne calcule pas. Tout nombre absent des
-  faits est signalé dans le rapport, pas supprimé. Les entiers ≤ 10 sont admis sans contrôle.
-- **Rapport en Markdown** téléchargé, pas de PDF ni d'affichage dans l'interface.
-- **Génération à la demande** (bouton), jamais automatique, et rien n'est enregistré en base.
-- **Jamais testé avec un vrai appel** : aucune clé API disponible. À essayer avant la démo.
+- **Le modèle cite, il n'écrit pas les chiffres** (02/12) : chaque chiffre est une référence (`{{CA_2025}}`) que
+  l'interface remplace par la valeur exacte du moteur, cliquable jusqu'à sa définition, son calcul et sa page dans
+  la liasse. Une référence inconnue ou un nombre écrit en clair et absent des faits est signalé, pas supprimé. Les
+  entiers ≤ 10 et les années sont admis sans contrôle.
+- **Rapport affiché d'abord dans une fenêtre** (02/12) : verdict, points forts, points de vigilance par gravité,
+  analyse par thème, liste à cocher. Ensuite téléchargé en PDF (reportlab, côté serveur) ou en Markdown. Le PDF
+  reprend les chiffres du moteur, pas ceux envoyés par le navigateur, et lie chaque chiffre à sa source en annexe.
+- **Mode JSON** (`response_format`) demandé aux fournisseurs qui le proposent ; la limite de sortie s'appelle
+  `max_completion_tokens` chez OpenAI et Groq, `max_tokens` ailleurs.
+- **Génération à la demande** (bouton), jamais automatique, et rien n'est enregistré en base : le rapport est
+  gardé en mémoire le temps de la session, « Régénérer » relance un appel.
+- **Constats calculés par le moteur** (02/12) : au premier essai réel (Groq, ENTREPRISE-B), le modèle a qualifié de
+  « négative » une marge positive et n'a pas vu que le bénéfice venait de reprises de provisions. Les comparaisons de
+  ce genre sont désormais faites par le moteur (`constats`) et données au modèle comme établies. Deuxième essai
+  (ENTREPRISE-A) : free cash flow positif présenté en point fort alors qu'il venait de la baisse du BFR, et « -14 % »
+  (2023-2025) attribué à 2024-2025. D'où deux constats de plus (cash venu du BFR, CA en baisse à chaque exercice) et
+  un contrôle plus strict : tout montant ou pourcentage écrit en clair est signalé, même s'il existe dans les faits.
 
 ## SCRUM-101 – Golden Dataset et sensibilité
 

@@ -52,7 +52,7 @@ export CSV). Chaque terme financier est cliquable (définition, valeur, calcul) 
 définitions, seuils d'appréciation et familles sont dans `module_ratios/glossaire.py` (proposition à valider).
 Le thème Material 3 Expressive est généré par `node app/frontend/scripts/gen-theme.mjs`. Les données restent dans `app/data/` (non versionné).
 
-Le bouton **Rapport IA** rédige le rapport financier utilisateur (`module_rapport`) avec le modèle de son choix.
+Le bouton **Rapport IA** rédige le rapport financier utilisateur (`module_rapport`) avec le modèle de son choix et l'ouvre dans une fenêtre : chaque chiffre y est cliquable jusqu'à sa source dans la liasse. Il se télécharge ensuite (Markdown) ou s'imprime en PDF.
 Avant `bash app/run.sh`, définir le modèle (`fournisseur/modèle`) et la clé du fournisseur :
 
 ```bash
