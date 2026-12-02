@@ -59,3 +59,12 @@ Choix faits sans validation de l'équipe ni de M. Akbi, à revoir ensemble. Chaq
 - **Rapport en Markdown** téléchargé, pas de PDF ni d'affichage dans l'interface.
 - **Génération à la demande** (bouton), jamais automatique, et rien n'est enregistré en base.
 - **Jamais testé avec un vrai appel** : aucune clé API disponible. À essayer avant la démo.
+
+## SCRUM-101 – Golden Dataset et sensibilité
+
+- **Golden Dataset synthétique** faute de liasses réelles : 7 profils fictifs, comportements attendus fixés par
+  l'équipe (pas par un expert). À compléter par 8 entreprises réelles pour le Benchmark 10.
+- **Les PDF de `docs/` ne sont pas versionnés** (données des clients) : les tests ne les utilisent pas, les
+  résultats réels sont dans `documentation/benchmark.md`.
+- **Variations testées** : poids ± 5 points, bornes ± 10 %, limites de classes ± 2 points. Les plafonds et les
+  seuils du Risk Engine ne sont pas encore inclus.
