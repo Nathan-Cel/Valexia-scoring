@@ -75,6 +75,23 @@ export function Dashboard({ company, glossary, busy, onFiles, onChanged, onDelet
     }
   }
 
+  const [writing, setWriting] = useState(false)
+  const downloadReport = async () => {
+    setWriting(true)
+    try {
+      const { markdown, filename } = await api.rapport(company.id)
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }))
+      link.download = filename
+      link.click()
+      URL.revokeObjectURL(link.href)
+    } catch (err) {
+      notify(err instanceof ApiError ? err.message : 'Rapport impossible à générer.', 'error')
+    } finally {
+      setWriting(false)
+    }
+  }
+
   return (
     <GlossaryProvider glossary={glossary} exercise={exercise ?? null} catalog={company.catalog}
       onOpenRatio={setOpenRatio} onEditParam={fill} onShowInPdf={setPdfTarget}>
@@ -110,6 +127,8 @@ export function Dashboard({ company, glossary, busy, onFiles, onChanged, onDelet
               <div className="dash-actions">
                 <Button variant="tonal" icon="add" onClick={browse} disabled={busy}>Ajouter un bilan</Button>
                 {exercise && <a className="btn btn-outlined" href={api.csvUrl(company.id, exercise.id)} download><Icon name="download" size={20} />CSV</a>}
+                {exercise && <Button variant="outlined" icon={writing ? 'hourglass_top' : 'auto_awesome'} onClick={downloadReport} disabled={writing}>
+                  {writing ? 'Rédaction…' : 'Rapport IA'}</Button>}
                 <IconButton icon="delete" label="Supprimer l’entreprise" onClick={onDeleteCompany} />
               </div>
             </header>
