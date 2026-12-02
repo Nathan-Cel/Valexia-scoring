@@ -297,7 +297,7 @@ def _limites(notes: list[dict], counts: dict, merged: dict, params: dict, overri
                                                       "d'être lues dans le PDF : " + ", ".join(_label(k) for k in overrides) + "."})
     if not params.get("PRIX"):
         limites.append({"niveau": "info", "texte": "Prix d'acquisition non saisi : pas de note de prix."})
-    limites.append({"niveau": "info", "texte": f"Paramètres du score : version {score_config.VERSION}."})
+    limites.append({"niveau": "info", "texte": f"Paramètres du score : version {score_config.VERSION}, poids des familles « {score_config.PONDERATION_ACTIVE} »."})
     return limites
 
 

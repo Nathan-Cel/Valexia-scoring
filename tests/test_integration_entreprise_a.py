@@ -207,9 +207,17 @@ def test_nombre_de_ratios_calcules(resultats):
 def test_score_valexia(resultats):
     from module_score import calculer_score
     s22, s23 = calculer_score(resultats[2022]), calculer_score(resultats[2023])
+    assert (s22.score, s22.classe) == (78.9, "B")
+    assert (s23.score, s23.classe) == (64.9, "C")
+    assert s22.plafonds_appliques == s23.plafonds_appliques == []
+
+
+def test_score_valexia_ponderation_0_1_0(resultats):
+    # anciens poids de l'équipe (SCRUM-96) : 2023 restait en B ; le cash, noté 46,5, pèse plus avec les poids Akbi
+    from module_score import calculer_score
+    s22, s23 = (calculer_score(resultats[ex], "equipe-0.1.0") for ex in (2022, 2023))
     assert (s22.score, s22.classe) == (77.9, "B")
     assert (s23.score, s23.classe) == (66.8, "B")
-    assert s22.plafonds_appliques == s23.plafonds_appliques == []
 
 
 # ---------------------------------------------------------------- 6. les deux chemins d'extraction concordent

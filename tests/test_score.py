@@ -23,6 +23,18 @@ def tous_manquants() -> dict[str, RatioResult]:
 
 def test_poids_des_familles_font_100():
     assert sum(poids for _, poids in config.FAMILLES.values()) == 100
+    for nom, poids in config.PONDERATIONS.items():
+        assert sum(poids.values()) == 100, nom
+        assert set(poids) == set(config.NOMS_FAMILLES), nom
+
+
+def test_ponderation_akbi_du_25_11():
+    # SCRUM-96 : Solvabilité 20, Rentabilité 12, Cash 20, Marges 10, Trésorerie 10, Liquidité 8, BFR 8,
+    # Croissance 8, Point mort 4
+    assert config.PONDERATION_ACTIVE == "akbi-2026-11-25"
+    assert {nom: p for nom, p in config.FAMILLES.values()} == {
+        "Solvabilité & endettement": 20, "Rentabilité": 12, "Cash & investissements": 20, "Marges": 10,
+        "Trésorerie": 10, "Liquidité": 8, "BFR": 8, "Croissance & activité": 8, "Point mort": 4}
 
 
 def test_bornes_portent_sur_des_ratios_existants():
@@ -115,11 +127,38 @@ def test_famille_sans_ratio_p1_non_notee():
 def test_score_moyenne_des_familles_ponderee():
     res = tous_manquants()
     res["R05.1"] = resultat("R05.1", 0.40)   # famille 5 (poids 20) : 100
-    res["R06.2"] = resultat("R06.2", 0.8)    # famille 6 (poids 10) : 0
+    res["R06.2"] = resultat("R06.2", 0.8)    # famille 6 (poids 8) : 0
     s = calculer_score(res)
-    # (20 × 100 + 10 × 0) / 30
-    assert s.score == pytest.approx(66.7)
+    # (20 × 100 + 8 × 0) / 28
+    assert s.score == pytest.approx(71.4)
     assert s.classe == "B"
+
+
+def test_score_avec_une_autre_ponderation():
+    res = tous_manquants()
+    res["R05.1"] = resultat("R05.1", 0.40)   # famille 5 : 100
+    res["R06.2"] = resultat("R06.2", 0.8)    # famille 6 : 0
+    # anciens poids 0.1.0 : (20 × 100 + 10 × 0) / 30
+    s = calculer_score(res, "equipe-0.1.0")
+    assert s.score == pytest.approx(66.7)
+    assert s.ponderation == "equipe-0.1.0"
+    # poids libres {famille: poids}
+    poids = {**config.PONDERATIONS["equipe-0.1.0"], 6: 20}
+    s = calculer_score(res, poids)
+    assert s.score == pytest.approx(50.0)
+    assert s.ponderation == "personnalisée"
+    assert famille(s, 6).poids == 20
+
+
+def test_ponderation_incomplete_refusee():
+    with pytest.raises(ValueError):
+        calculer_score(tous_manquants(), {5: 100})
+
+
+def test_ponderation_active_par_defaut():
+    s = calculer_score(tous_manquants())
+    assert s.ponderation == config.PONDERATION_ACTIVE
+    assert [f.poids for f in s.familles] == [p for _, p in config.FAMILLES.values()]
 
 
 def test_aucune_donnee_aucun_score():

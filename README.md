@@ -120,4 +120,5 @@ Git Bash, le dossier de poppler doit passer avant `/mingw64/bin`.
 - [x] Contrôles comptables automatiques (SCRUM-92), à l'arrondi de la liasse près (0,5 € par montant)
 - [x] Import et vérification des 3 derniers exercices (SCRUM-93) : exercices manquants, même entreprise, comparabilité
 - [x] Extraction du régime simplifié 2033-A / B / C / E (tests unitaires sur des données simulées ; pas encore de PDF 2033 réel avec couche texte ; pas encore dans l'interface)
+- [x] Poids des familles de M. Akbi (25/11) actifs, version 0.2.0 ; outil AHP et matrice proposée pour l'atelier (SCRUM-96, voir `docs/ponderations_ahp.md`) ; atelier avec M. Akbi à tenir
 - [ ] VALEXIA score et recommandation finale

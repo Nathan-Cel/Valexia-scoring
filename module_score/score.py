@@ -47,6 +47,7 @@ class ScoreResult:
     familles: list[NoteFamille]
     ratios: list[NoteRatio] = field(repr=False)
     version: str = config.VERSION
+    ponderation: str = config.PONDERATION_ACTIVE   # jeu de poids des familles utilisé ("personnalisée" sinon)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -122,8 +123,15 @@ def _recommandation(classe: str | None, note_prix: float | None, indicatif: bool
     return reco + (" (indicatif : données incomplètes)" if indicatif else "")
 
 
-def calculer_score(resultats: Mapping[str, RatioResult]) -> ScoreResult:
-    """VALEXIA score à partir de {id: RatioResult} (sortie de module_ratios.calculer_tout)."""
+def calculer_score(resultats: Mapping[str, RatioResult],
+                   ponderation: str | Mapping[int, float] | None = None) -> ScoreResult:
+    """VALEXIA score à partir de {id: RatioResult} (sortie de module_ratios.calculer_tout).
+
+    ponderation : poids des familles, par nom (clé de config.PONDERATIONS) ou {numéro de famille: poids}.
+    Par défaut, config.FAMILLES (pondération active). Sert à comparer plusieurs jeux de poids (SCRUM-96).
+    """
+    poids_familles = config.FAMILLES if ponderation is None else config.familles(
+        ponderation if isinstance(ponderation, str) else dict(ponderation))
     notes: list[NoteRatio] = []
     for rid, res in resultats.items():
         spec = RATIOS[rid]
@@ -132,7 +140,7 @@ def calculer_score(resultats: Mapping[str, RatioResult]) -> ScoreResult:
 
     familles: list[NoteFamille] = []
     somme, somme_poids, conf_num, conf_den = 0.0, 0.0, 0.0, 0.0
-    for num, (nom, poids) in config.FAMILLES.items():
+    for num, (nom, poids) in poids_familles.items():
         notes_f = [n for n in notes if n.famille == num]
         note_f, poids_ok, poids_tot = _moyenne_famille(notes_f)
         familles.append(NoteFamille(num, nom, poids, None if note_f is None else round(note_f, 1),
@@ -176,4 +184,6 @@ def calculer_score(resultats: Mapping[str, RatioResult]) -> ScoreResult:
         recommandation=_recommandation(classe, note_prix, indicatif),
         familles=familles,
         ratios=notes,
+        ponderation=config.PONDERATION_ACTIVE if ponderation is None else (
+            ponderation if isinstance(ponderation, str) else "personnalisée"),
     )

@@ -1,11 +1,16 @@
 """Paramètres du VALEXIA score : bornes de notation, poids, plafonds et classes.
 
-VERSION PROVISOIRE : toutes les valeurs ci-dessous sont des propositions de l'équipe, en attente de validation
-par M. Akbi (atelier de pondération AHP). Elles sont regroupées ici pour être modifiées sans toucher au calcul.
+VERSION PROVISOIRE : les bornes, plafonds et classes sont des propositions de l'équipe. Les poids des familles sont
+ceux proposés par M. Akbi le 25/11/2026 (SCRUM-96), à confirmer par l'atelier AHP (voir module_score/ahp.py et
+docs/ponderations_ahp.md). Tout est regroupé ici pour être modifié sans toucher au calcul.
+
+Historique des versions :
+  0.1.0  premiers paramètres de l'équipe (poids 20/15/15/12/10/10/10/5/3)
+  0.2.0  poids des familles proposés par M. Akbi (20/12/20/10/10/8/8/8/4) ; le reste est inchangé
 """
 from __future__ import annotations
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 # ---------------------------------------------------------------------------------------------------------------
 # 1. Notation de chaque ratio sur 0-100
@@ -105,18 +110,41 @@ NOTE_SI_NON_SIGNIFICATIF: dict[str, float] = {
 # ---------------------------------------------------------------------------------------------------------------
 POIDS_PRIORITE = {"P1": 3, "P2": 2, "P3": 1}
 
-# numéro de famille (module_ratios) -> (nom court, poids sur 100). La famille 9 (valorisation) est hors score.
-FAMILLES: dict[int, tuple[str, float]] = {
-    5: ("Solvabilité & endettement", 20),
-    3: ("Rentabilité", 15),
-    8: ("Cash & investissements", 15),
-    2: ("Marges", 12),
-    10: ("Trésorerie", 10),
-    6: ("Liquidité", 10),
-    7: ("BFR", 10),
-    1: ("Croissance & activité", 5),
-    4: ("Point mort", 3),
+# numéro de famille (module_ratios) -> nom court. La famille 9 (valorisation) est hors score.
+NOMS_FAMILLES: dict[int, str] = {
+    5: "Solvabilité & endettement",
+    3: "Rentabilité",
+    8: "Cash & investissements",
+    2: "Marges",
+    10: "Trésorerie",
+    6: "Liquidité",
+    7: "BFR",
+    1: "Croissance & activité",
+    4: "Point mort",
 }
+
+# Jeux de poids des familles (sur 100), gardés côte à côte pour pouvoir les comparer (SCRUM-96).
+PONDERATIONS: dict[str, dict[int, float]] = {
+    # 0.1.0 : proposition initiale de l'équipe
+    "equipe-0.1.0": {5: 20, 3: 15, 8: 15, 2: 12, 10: 10, 6: 10, 7: 10, 1: 5, 4: 3},
+    # 0.2.0 : proposition de M. Akbi (mail du 25/11/2026) ; plus de poids sur le cash et la croissance,
+    #         moins sur la rentabilité comptable, les marges, la liquidité et le BFR
+    "akbi-2026-11-25": {5: 20, 3: 12, 8: 20, 2: 10, 10: 10, 6: 8, 7: 8, 1: 8, 4: 4},
+}
+PONDERATION_ACTIVE = "akbi-2026-11-25"
+
+
+def familles(ponderation: str | dict[int, float] | None = None) -> dict[int, tuple[str, float]]:
+    """{numéro: (nom, poids)} pour un jeu de poids nommé de PONDERATIONS, un dict {numéro: poids}, ou l'actif."""
+    if ponderation is None:
+        ponderation = PONDERATION_ACTIVE
+    poids = PONDERATIONS[ponderation] if isinstance(ponderation, str) else ponderation
+    if set(poids) != set(NOMS_FAMILLES):
+        raise ValueError(f"il faut un poids pour chacune des familles {sorted(NOMS_FAMILLES)}")
+    return {num: (NOMS_FAMILLES[num], poids[num]) for num in NOMS_FAMILLES}
+
+
+FAMILLES: dict[int, tuple[str, float]] = familles()
 FAMILLE_PRIX = 9
 
 # ---------------------------------------------------------------------------------------------------------------

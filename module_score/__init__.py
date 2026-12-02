@@ -16,6 +16,7 @@ Méthode :
   1. chaque ratio devient une note 0-100 entre deux bornes (config.BORNES) ;
   2. note de famille = moyenne des notes pondérée par la priorité (P1 = 3, P2 = 2, P3 = 1) ;
   3. score = moyenne des familles pondérée par config.FAMILLES (valorisation exclue : elle donne la note de prix) ;
+     autre jeu de poids : calculer_score(resultats, "equipe-0.1.0") ; poids par AHP : module_score.ahp ;
   4. des règles éliminatoires plafonnent le score (config.PLAFONDS) ;
   5. un ratio manquant n'est jamais noté 0 : il est retiré et l'indice de confiance baisse.
 
