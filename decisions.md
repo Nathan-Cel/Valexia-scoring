@@ -25,3 +25,14 @@ Choix faits sans validation de l'équipe ni de M. Akbi, à revoir ensemble. Chaq
 - **Matrice AHP de départ** déduite des poids proposés (arrondis à l'échelle de Saaty) : elle sert de base de
   discussion, pas de résultat d'atelier. → `documentation/ponderations.md`.
 - **La documentation va dans `documentation/`** : `docs/` contient les PDF des clients et n'est pas versionné.
+
+## SCRUM-98 – Trend Indicator
+
+- **Niveau = moyenne à parts égales** de l'évolution du score (±10 pts = ±1) et du solde des indicateurs ; seuils
+  0,5 / 0,15 / −0,15 / −0,5. → `module_score/tendance.py` (`SCORE_FORT`, `NIVEAUX`).
+- **Ruptures** : passage en négatif, dégradation ≥ 20 % après une année sans dégradation, nouveau garde-fou.
+  Elles sont listées mais **ne modifient pas le niveau** : ENTREPRISE-A 2025 reste « modérée » malgré un EBE devenu
+  négatif, parce que BFR, dette et trésorerie s'améliorent. À discuter.
+- **Trésorerie nette gardée** parmi les indicateurs (elle n'est pas dans le ticket mais était dans la règle
+  provisoire). **Baisse du BFR = amélioration**, en valeur absolue (pas rapportée au CA).
+- **Exercice N-1 manquant** : la tendance compare au précédent disponible dans les 3 dernières années.

@@ -94,7 +94,7 @@ export function Executive({ company, resume }: { company: Company; resume: Execu
     <section className="exec" aria-label="Executive Summary">
       <div className="section-head">
         <h2>Executive Summary <span className="exec-year">exercice {resume.exercice}</span></h2>
-        <span className="assist-chip" title={`Tendance : stable sous ${resume.seuils.tendance[0]} pts d’écart, significative à partir de ${resume.seuils.tendance[1]} pts. Force : note ≥ ${resume.seuils.force}. Risque : note ≤ ${resume.seuils.risque}.`}>
+        <span className="assist-chip" title={`Tendance : moyenne de l’évolution du score et du solde des indicateurs (voir documentation/tendance-et-risques.md). Force : note ≥ ${resume.seuils.force}. Risque : note ≤ ${resume.seuils.risque}.`}>
           <Icon name="science" size={18} />Règles provisoires
         </span>
       </div>
@@ -105,7 +105,7 @@ export function Executive({ company, resume }: { company: Company; resume: Execu
           {t && level ? (
             <>
               <strong className="exec-big"><Icon name={level.icon} size={28} />{level.label}</strong>
-              <span className="exec-sub">{t.delta != null && pts(t.delta)} sur le score depuis {t.depuis}</span>
+              <span className="exec-sub">{t.delta != null && <>{pts(t.delta)} sur le score · </>}{t.signaux.filter((s) => s.qualite === 'good').length} indicateur(s) en amélioration, {t.signaux.filter((s) => s.qualite === 'bad').length} en dégradation depuis {t.depuis}</span>
               {t.signaux.length > 0 && (
                 <ul className="exec-signals" aria-label="Indicateurs qui ont bougé">
                   {t.signaux.map((s) => (
@@ -116,7 +116,7 @@ export function Executive({ company, resume }: { company: Company; resume: Execu
                 </ul>
               )}
               {t.ruptures.length > 0 && (
-                <p className="exec-rupture"><Icon name="warning" size={18} fill />Nouveau depuis {t.depuis} : {t.ruptures.join(' ; ')}</p>
+                <p className="exec-rupture"><Icon name="warning" size={18} fill />Ruptures depuis {t.depuis} : {t.ruptures.join(' ; ')}</p>
               )}
             </>
           ) : (
