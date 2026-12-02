@@ -244,6 +244,17 @@ export interface ExecutiveSummary {
   exercice: number
   nb_exercices: number
   scores: { exercice: number; score: number | null; classe: ScoreClass | null }[]
+  /** score global sur les 3 derniers exercices (SCRUM-95) ; null si le dernier exercice n'a pas de score */
+  score_global: {
+    score: number
+    classe: ScoreClass
+    appreciation: string
+    moyenne: number
+    moyenne_variante: number
+    exercices: number[]
+    poids: number[]
+    regle: string | null
+  } | null
   tendance: {
     depuis: number
     delta: number | null

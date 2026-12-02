@@ -209,6 +209,7 @@ function ScoreCard({ company, viewed, families, onFamily }: {
 }) {
   const latest = company.exercises[company.exercises.length - 1]
   const score: ValexiaScore = latest.score
+  const global = company.resume?.score_global
   const tone = score.classe ? CLASS_TONE[score.classe] : null
   const titles = Object.fromEntries(families.map((f) => [f.id, f.title]))
   const history = company.exercises.filter((e) => e.score.score != null)
@@ -240,6 +241,13 @@ function ScoreCard({ company, viewed, families, onFamily }: {
             Confidence Score {Math.round(score.confiance * 100)} %
             {score.note_prix != null && <> · note de prix {Math.round(score.note_prix)} / 100</>}
           </p>
+          {global && (
+            <p className="score-meta" title={`Poids : ${global.exercices.map((ex, i) => `${ex} ${Math.round(global.poids[i] * 100)} %`).join(', ')}. Avec 60/30/10 : ${noteText(global.moyenne_variante)}.`}>
+              Score global sur {global.exercices.length} exercice{global.exercices.length > 1 ? 's' : ''}
+              {global.exercices.length < 3 && ' (3 attendus)'} : <strong>{noteText(global.score)}</strong> · niveau {global.classe}
+              {global.regle && <> · ramené au dernier exercice ({global.regle} ; moyenne {noteText(global.moyenne)})</>}
+            </p>
+          )}
           {history.length > 1 && (
             <div className="score-history" aria-label="Évolution du score">
               {history.map((e, i) => (

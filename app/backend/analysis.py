@@ -14,6 +14,7 @@ from module_controles import controler, derniers_exercices, verifier_exercices
 from module_ratios import retraitements as rt
 from module_score import calculer_score, config as score_config
 from module_score.confiance import controles_depuis, evaluer_confiance
+from module_score.pluriannuel import score_global
 
 # Paramètres saisis par l'utilisateur (absents des liasses)
 USER_PARAMS = {
@@ -462,6 +463,13 @@ def _tendance(dernier: dict, precedent: dict | None) -> dict | None:
             "ruptures": nouveaux}
 
 
+def _score_global(views: list[dict]) -> dict | None:
+    """Score global sur les 3 derniers exercices (SCRUM-95)."""
+    g = score_global([(v["exercice"], v["score"]["score"], bool(v["score"]["plafonds"]))
+                      for v in views if v["exercice"] is not None])
+    return g.to_dict() if g else None
+
+
 def resume_executif(views: list[dict], params: dict, controles_serie: list | None = None) -> dict | None:
     if not views:
         return None
@@ -500,6 +508,7 @@ def resume_executif(views: list[dict], params: dict, controles_serie: list | Non
         "exercice": dernier["exercice"],
         "nb_exercices": len(views),
         "scores": [{"exercice": v["exercice"], "score": v["score"]["score"], "classe": v["score"]["classe"]} for v in views],
+        "score_global": _score_global(views),
         "tendance": _tendance(dernier, precedent),
         "confiance": dernier["score"]["confiance"],
         "indicatif": dernier["score"]["indicatif"],
