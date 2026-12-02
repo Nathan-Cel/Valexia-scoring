@@ -26,6 +26,13 @@ const ROWS: { key: KpiKey | 'EBE_RETRAITE'; label: string; term?: string; up: bo
   { key: 'CP', label: 'Capitaux propres', up: true },
 ]
 
+// niveau d'alerte du Risk Engine -> libellé, icône et ton
+const ALERTE = {
+  critical: { label: 'Critical', icon: 'block', tone: 'bad' },
+  major: { label: 'Major', icon: 'error', tone: 'bad' },
+  warning: { label: 'Warning', icon: 'warning', tone: 'medium' },
+} as const
+
 const DIMENSIONS: Record<ConfidenceDimension, { label: string; help: string }> = {
   completude: { label: 'Complétude', help: 'Part des ratios réellement calculés' },
   fiabilite: { label: 'Fiabilité de l’extraction', help: 'Part des données lues dans le PDF (ni absentes, ni saisies à la main)' },
@@ -177,10 +184,13 @@ export function Executive({ company, resume }: { company: Company; resume: Execu
         </div>
         <div className="exec-card">
           <h3><Icon name="report" size={20} />Risques</h3>
-          {resume.risques.length === 0 ? <p className="muted">Aucun garde-fou déclenché ni ratio prioritaire noté {resume.seuils.risque} ou moins.</p> : (
+          {resume.risques.length === 0 ? <p className="muted">Aucune alerte ni ratio prioritaire noté {resume.seuils.risque} ou moins.</p> : (
             <ul className="exec-list exec-risks">
-              {resume.risques.map((r) => r.type === 'garde-fou'
-                ? <li key={r.texte}><Icon name="block" size={18} fill /><span><strong>{r.texte}</strong><span className="exec-val">garde-fou déclenché</span></span></li>
+              {resume.risques.map((r) => r.type === 'alerte'
+                ? <li key={r.code} title={r.explication}><Icon name={ALERTE[r.niveau].icon} size={18} fill />
+                  <span><strong>{r.titre}</strong>
+                    <span className={`rating rating-compact rating-${ALERTE[r.niveau].tone}`}>{ALERTE[r.niveau].label}</span>
+                    <span className="exec-val">{r.explication}</span></span></li>
                 : <li key={r.id}><Icon name="cancel" size={18} fill /><span><RatioLine n={r} company={company} /></span></li>)}
             </ul>
           )}

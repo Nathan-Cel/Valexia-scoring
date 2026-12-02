@@ -28,3 +28,35 @@ de moins de 2 % est jugée stable.
 
 Exemple réel : ENTREPRISE-A 2025 (score −12,6 points, solde +0,29 grâce au BFR et à la dette) : « Dégradation modérée »,
 avec les ruptures « EBE devenu négatif », « CAF devenue négative » et le garde-fou « EBE négatif ».
+
+## Risk Engine (SCRUM-99)
+
+Code : `module_risques/__init__.py`. Chaque alerte a un niveau, une explication chiffrée, les données qui l'ont
+déclenchée (clé, exercice, valeur) et une vérification à mener. Les alertes s'affichent dans les Risques de
+l'Executive Summary, et leurs vérifications en tête des Prochaines vérifications.
+
+**Sur le dernier exercice**, quel que soit l'historique :
+
+| Niveau | Alerte | Règle |
+|---|---|---|
+| Critical | Capitaux propres négatifs | R05.1 < 0 |
+| Critical | Capitaux propres < moitié du capital social | R05.9 < 0,5 (obligation légale) |
+| Critical | Trésorerie nette négative et liquidité < 1 | R10.3 < 0 et R06.2 < 1 |
+| Major | EBE négatif | EBE < 0 |
+| Major | Dette nette > 6 années d'EBE | R05.4 > 6 |
+| Major | CAF négative | CAF < 0 |
+| Warning | Résultat net négatif | RN < 0 |
+| Warning | Délai clients élevé | R07.3 > 90 jours |
+
+**Sur les 3 derniers exercices** :
+
+| Niveau | Alerte | Règle |
+|---|---|---|
+| Critical | EBE négatif récurrent | EBE < 0 sur le dernier exercice et au moins un autre (remplace « EBE négatif ») |
+| Major | CA en baisse continue | baisse sur chacun des 3 exercices |
+| Warning | Endettement net en hausse continue | hausse sur chacun des 3 exercices |
+| Warning | Dégradation du BFR | + 15 jours de CA ou plus en un an (R07.2) |
+| Warning | Créances clients en forte hausse | + 20 jours ou plus de délai clients en un an (R07.3) |
+
+Les 5 garde-fous qui plafonnent le score (`module_score/config.py`) restent inchangés ; ils se retrouvent tous
+parmi ces alertes.

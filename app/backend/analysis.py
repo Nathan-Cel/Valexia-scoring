@@ -16,6 +16,7 @@ from module_score import calculer_score, config as score_config
 from module_score.confiance import controles_depuis, evaluer_confiance
 from module_score.pluriannuel import score_global
 from module_score.tendance import tendance
+from module_risques import detecter
 
 # Paramètres saisis par l'utilisateur (absents des liasses)
 USER_PARAMS = {
@@ -409,7 +410,7 @@ def company_view(company: dict, exercises: list[dict]) -> dict:
 
 # ---------------------------------------------------------------------------------------------------------------
 # Executive Summary : la lecture en une page du dernier exercice, replacé dans ses années précédentes.
-# Forces et risques : règles provisoires ; tendance : module_score/tendance.py (SCRUM-98).
+# Forces : règles provisoires ; tendance : module_score/tendance.py ; risques : module_risques (SCRUM-99).
 # ---------------------------------------------------------------------------------------------------------------
 FORCE_MIN, RISQUE_MAX = 70, 40
 
@@ -427,16 +428,28 @@ VERIFICATIONS = {
 }
 
 
-def _tendance(views: list[dict]) -> dict | None:
-    """Trend Indicator (SCRUM-98) sur les exercices des 3 dernières années."""
+def _trois_ans(views: list[dict]) -> list[dict]:
+    """Les exercices des 3 dernières années, du plus ancien au plus récent."""
     dernier = views[-1]["exercice"]
+    return [v for v in views if v["exercice"] is not None and dernier is not None and dernier - v["exercice"] < 3]
+
+
+def _tendance(views: list[dict]) -> dict | None:
+    """Trend Indicator (SCRUM-98)."""
     serie = [{"exercice": v["exercice"], "score": v["score"]["score"], "plafonds": v["score"]["plafonds"],
               "indicateurs": {**v["kpis"],
                               # sans retraitement validé, l'EBE retraité répète l'EBE comptable : compté une fois
                               "EBE_RETRAITE": v["ebe"]["ebe_retraite"] if v["ebe"]["lignes"] else None,
                               "BFR_EXP": v["values"].get("BFR_EXP", {}).get("value")}}
-             for v in views if v["exercice"] is not None and dernier is not None and dernier - v["exercice"] < 3]
+             for v in _trois_ans(views)]
     return tendance(serie)
+
+
+def _alertes(views: list[dict]) -> list[dict]:
+    """Alertes du Risk Engine (SCRUM-99), de la plus grave à la moins grave."""
+    serie = [{"exercice": v["exercice"], "valeurs": {**v["kpis"], **{rid: r["value"] for rid, r in v["ratios"].items()}}}
+             for v in _trois_ans(views)]
+    return [a.to_dict() for a in detecter(serie)]
 
 
 def _score_global(views: list[dict]) -> dict | None:
@@ -452,15 +465,13 @@ def resume_executif(views: list[dict], params: dict, controles_serie: list | Non
     dernier = views[-1]
     notes = sorted(dernier["score"]["notes_p1"], key=lambda n: n["note"])
     forces = [n for n in reversed(notes) if n["note"] >= FORCE_MIN][:3]
-    risques = [{"type": "garde-fou", "texte": p} for p in dernier["score"]["plafonds"]]
+    alertes = _alertes(views)
+    risques = [{"type": "alerte", **a} for a in alertes]
     risques += [{"type": "ratio", **n} for n in notes if n["note"] <= RISQUE_MAX][:max(0, 3 - len(risques))]
 
-    verifs: list[dict] = []
-    if any("EBE négatif" in p for p in dernier["score"]["plafonds"]):
-        verifs.append({"texte": "Comprendre la cause de l'EBE négatif : charges exceptionnelles, perte d'un client, "
-                                "hausse des coûts.", "source": "garde-fou"})
+    verifs = [{"texte": t, "source": "risque"} for t in dict.fromkeys(a["verification"] for a in alertes)]
     for fam in dict.fromkeys(r["famille"] for r in risques if r["type"] == "ratio"):
-        if fam in VERIFICATIONS:
+        if fam in VERIFICATIONS and all(v["texte"] != VERIFICATIONS[fam] for v in verifs):
             verifs.append({"texte": VERIFICATIONS[fam], "source": fam})
     # série des 3 derniers exercices (SCRUM-93) : une vérification par problème trouvé
     serie = {c.id: c for c in controles_serie or []}

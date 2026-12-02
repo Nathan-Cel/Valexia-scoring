@@ -240,6 +240,16 @@ export interface NoteP1 { id: string; nom: string; famille: string; note: number
 export type TrendLevel = 'amelioration_forte' | 'amelioration' | 'stable' | 'degradation' | 'degradation_forte'
 
 /** Executive Summary du dernier exercice (règles provisoires, calculées par le serveur). */
+/** Alerte du Risk Engine (module_risques, SCRUM-99) */
+export interface Alerte {
+  niveau: 'critical' | 'major' | 'warning'
+  code: string
+  titre: string
+  explication: string
+  donnees: { cle: string; exercice: number; valeur: number }[]
+  verification: string
+}
+
 export interface ExecutiveSummary {
   exercice: number
   nb_exercices: number
@@ -267,7 +277,7 @@ export interface ExecutiveSummary {
   confiance: number
   indicatif: boolean
   forces: NoteP1[]
-  risques: ({ type: 'garde-fou'; texte: string } | ({ type: 'ratio' } & NoteP1))[]
+  risques: ({ type: 'alerte' } & Alerte | ({ type: 'ratio' } & NoteP1))[]
   verifications: { texte: string; source: string }[]
   seuils: { force: number; risque: number }
 }
