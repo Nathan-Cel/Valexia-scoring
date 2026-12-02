@@ -5,7 +5,8 @@ import pytest
 from fastapi import HTTPException
 
 from conftest import ENTREPRISE_A, importer
-from module_rapport import Rapport, faits_depuis_vue, generer, markdown, verifier
+from module_rapport import (FOURNISSEURS, ConfigLLM, ConfigurationIA, Rapport, config_llm, faits_depuis_vue, generer,
+                            markdown, verifier)
 
 RAPPORT = Rapport(
     synthese="Le score global est de 72,0 sur 2022-2023.",
@@ -27,24 +28,83 @@ def test_chiffre_invente_signale():
     assert verifier(r, FAITS) == ["12,5", "1700000"]
 
 
-def test_generer_transmet_les_faits_et_lit_la_sortie_structuree():
-    appels = {}
+def faux_client(*contenus, finish_reason="stop"):
+    """Client compatible OpenAI qui renvoie les contenus donnés, un par appel, et garde les appels."""
+    appels, restants = [], list(contenus)
 
-    def parse(**kwargs):
-        appels.update(kwargs)
-        return SimpleNamespace(stop_reason="end_turn", parsed_output=RAPPORT)
+    def create(**kwargs):
+        appels.append(kwargs)
+        message = SimpleNamespace(content=restants.pop(0), refusal=None)
+        return SimpleNamespace(choices=[SimpleNamespace(message=message, finish_reason=finish_reason)])
 
-    client = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(parse=parse)))
-    assert generer(FAITS, client) is RAPPORT
-    assert appels["output_format"] is Rapport
-    assert "1 573 806 €" in appels["messages"][0]["content"]
+    return SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create))), appels
+
+
+CONFIG = ConfigLLM("mistral-large-latest", FOURNISSEURS["mistral"], "cle-de-test", "mistral")
+
+
+def test_generer_transmet_les_faits_et_lit_le_json():
+    client, appels = faux_client(RAPPORT.model_dump_json())
+    assert generer(FAITS, client, CONFIG) == RAPPORT
+    assert appels[0]["model"] == "mistral-large-latest"
+    assert "1 573 806 €" in appels[0]["messages"][1]["content"]
+    assert "points_de_vigilance" in appels[0]["messages"][0]["content"]   # le schéma est donné au modèle
+
+
+def test_json_entoure_de_texte_accepte():
+    client, _ = faux_client("Voici le rapport :\n```json\n" + RAPPORT.model_dump_json() + "\n```")
+    assert generer(FAITS, client, CONFIG) == RAPPORT
+
+
+def test_reponse_invalide_redemandee_une_fois():
+    client, appels = faux_client("pas du JSON", RAPPORT.model_dump_json())
+    assert generer(FAITS, client, CONFIG) == RAPPORT
+    assert len(appels) == 2 and "invalide" in appels[1]["messages"][-1]["content"]
+
+
+def test_reponse_toujours_invalide():
+    client, _ = faux_client('{"synthese": "incomplet"}', "toujours rien")
+    with pytest.raises(RuntimeError):
+        generer(FAITS, client, CONFIG)
 
 
 def test_refus_du_modele():
-    client = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(
-        parse=lambda **_: SimpleNamespace(stop_reason="refusal", parsed_output=None))))
+    client, _ = faux_client("", finish_reason="content_filter")
     with pytest.raises(RuntimeError):
-        generer(FAITS, client)
+        generer(FAITS, client, CONFIG)
+
+
+@pytest.mark.parametrize("modele, fournisseur, base_url, nom", [
+    ("anthropic/claude-opus-5-5", "anthropic", "https://api.anthropic.com/v1/", "claude-opus-5-5"),
+    ("openai/gpt-5", "openai", "https://api.openai.com/v1", "gpt-5"),
+    ("openrouter/meta-llama/llama-4", "openrouter", "https://openrouter.ai/api/v1", "meta-llama/llama-4"),
+])
+def test_config_fournisseur_deduit_du_modele(modele, fournisseur, base_url, nom):
+    c = config_llm({"VALEXIA_LLM_MODEL": modele, "VALEXIA_LLM_API_KEY": "k"})
+    assert (c.fournisseur, c.base_url, c.modele, c.api_key) == (fournisseur, base_url, nom, "k")
+    assert c.libelle == modele
+
+
+def test_config_fournisseur_personnalise():
+    c = config_llm({"VALEXIA_LLM_MODEL": "mon-modele", "VALEXIA_LLM_API_KEY": "k",
+                    "VALEXIA_LLM_BASE_URL": "https://llm.exemple.fr/v1"})
+    assert (c.fournisseur, c.base_url, c.modele) == ("personnalisé", "https://llm.exemple.fr/v1", "mon-modele")
+
+
+def test_config_ollama_sans_cle():
+    c = config_llm({"VALEXIA_LLM_MODEL": "ollama/llama3.1"})
+    assert c.base_url == "http://localhost:11434/v1" and c.modele == "llama3.1"
+
+
+@pytest.mark.parametrize("env", [
+    {},                                                          # pas de modèle
+    {"VALEXIA_LLM_MODEL": "openai/gpt-5"},                       # pas de clé
+    {"VALEXIA_LLM_MODEL": "inconnu/x", "VALEXIA_LLM_API_KEY": "k"},   # fournisseur inconnu
+    {"VALEXIA_LLM_MODEL": "gpt-5", "VALEXIA_LLM_API_KEY": "k"},       # pas de préfixe ni d'adresse
+])
+def test_config_incomplete(env):
+    with pytest.raises(ConfigurationIA):
+        config_llm(env)
 
 
 def test_faits_et_rapport_sur_entreprise_a(app_vide, monkeypatch):
@@ -59,11 +119,27 @@ def test_faits_et_rapport_sur_entreprise_a(app_vide, monkeypatch):
     assert "Rapport financier – ENTREPRISE-A" in md
 
 
-def test_api_sans_cle(app_vide, monkeypatch):
+def test_api_sans_configuration(app_vide, monkeypatch):
     main, store = app_vide
     importer(main, [ENTREPRISE_A[2023]])
-    for var in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):
+    for var in ("VALEXIA_LLM_MODEL", "VALEXIA_LLM_API_KEY", "VALEXIA_LLM_BASE_URL"):
         monkeypatch.delenv(var, raising=False)
     with pytest.raises(HTTPException) as e:
         main.rapport(store.list_companies()[0]["id"])
-    assert e.value.status_code == 503
+    assert e.value.status_code == 503 and "VALEXIA_LLM_MODEL" in e.value.detail
+
+
+def test_api_rapport_joignable_en_http(app_vide, monkeypatch):
+    # la route doit passer avant la route « /api/{path} » qui attrape les adresses inconnues
+    from fastapi.testclient import TestClient
+
+    import module_rapport
+    main, store = app_vide
+    importer(main, [ENTREPRISE_A[2022], ENTREPRISE_A[2023]])
+    monkeypatch.setenv("VALEXIA_LLM_MODEL", "mistral/mistral-large-latest")
+    monkeypatch.setenv("VALEXIA_LLM_API_KEY", "cle-de-test")
+    monkeypatch.setattr(module_rapport, "generer", lambda faits, config=None: RAPPORT)
+    r = TestClient(main.app).post(f"/api/companies/{store.list_companies()[0]['id']}/rapport")
+    assert r.status_code == 200, r.text
+    assert r.json()["filename"] == "rapport_ENTREPRISE-A.md"
+    assert "mistral/mistral-large-latest" in r.json()["markdown"]

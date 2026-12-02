@@ -50,10 +50,13 @@ Choix faits sans validation de l'équipe ni de M. Akbi, à revoir ensemble. Chaq
 
 ## SCRUM-100 – Brique IA
 
-- **Fournisseur : Claude (Anthropic), modèle `claude-opus-5-5`**, effort `high`, sortie structurée. Pas de modèle
-  local : la qualité de rédaction prime pour un rapport destiné au repreneur. Coût : un appel par clic.
-  → `module_rapport/__init__.py` (`MODELE`).
-- **Repli automatique** en cas de refus du modèle (`fallbacks="default"`).
+- **Fournisseur au choix** (02/12) : API « chat completions » compatible OpenAI, configurée par
+  `VALEXIA_LLM_MODEL` (`fournisseur/modèle`) et `VALEXIA_LLM_API_KEY`. Fournisseurs connus : OpenAI, Anthropic,
+  Mistral, Gemini, Groq, OpenRouter, DeepSeek, Ollama ; autre service compatible via `VALEXIA_LLM_BASE_URL`.
+  → `module_rapport/__init__.py` (`FOURNISSEURS`, `config_llm`). Coût : un appel par clic (gratuit en local).
+- **Sortie JSON demandée dans la consigne** (avec le schéma) puis validée par Pydantic, une nouvelle tentative si
+  la réponse est invalide : le mode « sortie structurée » n'existe pas chez tous les fournisseurs.
+- **Plus de repli automatique** en cas de refus (propre à l'API Anthropic) : le refus est affiché.
 - **Les faits sont pré-formatés** (« 1 347 936 € ») : le modèle recopie, ne calcule pas. Tout nombre absent des
   faits est signalé dans le rapport, pas supprimé. Les entiers ≤ 10 sont admis sans contrôle.
 - **Rapport en Markdown** téléchargé, pas de PDF ni d'affichage dans l'interface.
