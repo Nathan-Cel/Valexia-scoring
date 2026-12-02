@@ -25,3 +25,50 @@ def ahp(matrice: Sequence[Sequence[float]], iterations: int = 100) -> tuple[list
     if n < 3:
         return poids, 0.0
     return poids, ((lambda_max - n) / (n - 1)) / INDICE_ALEATOIRE[n]
+
+
+def lire_csv(chemin: str) -> tuple[list[int], list[list[float]]]:
+    """(familles, matrice) d'un CSV d'atelier : en-tête « famille,5,3,8,… », puis une ligne par famille.
+
+    Les cellules acceptent « 3 », « 1/3 » ou « 0,333 ». Seul le triangle supérieur est lu : le triangle inférieur
+    est déduit (a_ji = 1 / a_ij) et la diagonale vaut 1. Modèle : documentation/atelier_ahp.csv.
+    """
+    import csv
+    from fractions import Fraction
+
+    with open(chemin, newline="", encoding="utf-8") as f:
+        lignes = [ligne for ligne in csv.reader(f) if any(c.strip() for c in ligne)]
+    familles = [int(c) for c in lignes[0][1:]]
+    n = len(familles)
+    if len(lignes) - 1 != n or [int(ligne[0]) for ligne in lignes[1:]] != familles:
+        raise ValueError("les familles doivent être les mêmes, dans le même ordre, en ligne et en colonne")
+    matrice = [[1.0] * n for _ in range(n)]
+    for i, ligne in enumerate(lignes[1:]):
+        for j in range(i + 1, n):
+            matrice[i][j] = float(Fraction(ligne[1 + j].strip().replace(",", ".")))
+            if matrice[i][j] <= 0:
+                raise ValueError(f"valeur non positive : famille {familles[i]} / famille {familles[j]}")
+            matrice[j][i] = 1 / matrice[i][j]
+    return familles, matrice
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """python -m module_score.ahp documentation/atelier_ahp.csv : poids (sur 100) et CR de la matrice d'atelier."""
+    import sys
+
+    from .config import NOMS_FAMILLES
+
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if len(argv) != 1:
+        print("usage : python -m module_score.ahp <matrice.csv>")
+        return 2
+    familles, matrice = lire_csv(argv[0])
+    poids, cr = ahp(matrice)
+    for f, p in sorted(zip(familles, poids), key=lambda x: -x[1]):
+        print(f"{NOMS_FAMILLES.get(f, f):<28} {100 * p:5.1f}")
+    print(f"CR = {cr:.4f} : {'cohérent' if cr < CR_MAX else 'à revoir'} (seuil {CR_MAX})")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

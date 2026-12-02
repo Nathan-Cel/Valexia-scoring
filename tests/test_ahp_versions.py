@@ -44,3 +44,25 @@ def test_ahp_matrice_incoherente():
     # A > B, B > C mais C > A : incohérent
     _, cr = ahp([[1, 3, 1 / 3], [1 / 3, 1, 3], [3, 1 / 3, 1]])
     assert cr > 0.10
+
+
+def test_matrice_d_atelier_lue_depuis_le_csv():
+    from pathlib import Path
+
+    from module_score.ahp import lire_csv
+    chemin = Path(__file__).resolve().parent.parent / "documentation" / "atelier_ahp.csv"
+    familles, matrice = lire_csv(str(chemin))
+    assert familles == list(config.NOMS_FAMILLES)
+    assert matrice[8][0] == pytest.approx(1 / 5)     # Point mort / Solvabilité, déduit du triangle supérieur
+    poids, cr = ahp(matrice)
+    assert cr < 0.01
+    for f, p in zip(familles, poids):
+        assert 100 * p == pytest.approx(config.POIDS_FAMILLES["0.2.0"][f], abs=1.5)
+
+
+def test_csv_d_atelier_invalide(tmp_path):
+    from module_score.ahp import lire_csv
+    chemin = tmp_path / "m.csv"
+    chemin.write_text("famille,1,2\n2,1,3\n1,,1\n", encoding="utf-8")   # ordre différent en ligne
+    with pytest.raises(ValueError):
+        lire_csv(str(chemin))

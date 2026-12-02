@@ -62,4 +62,11 @@ from module_score.ahp import ahp
 poids, cr = ahp(matrice)   # matrice : liste de 9 lignes, dans l'ordre du tableau
 ```
 
+**Pendant l'atelier** : la matrice de départ est dans `documentation/atelier_ahp.csv`. On n'y remplit que le triangle
+supérieur (`3`, `1/3`…), le reste est déduit. Puis :
+
+```bash
+python -m module_score.ahp documentation/atelier_ahp.csv   # poids sur 100 et CR
+```
+
 Après l'atelier : ajouter les poids obtenus comme nouvelle version dans `POIDS_FAMILLES`, puis comparer.
