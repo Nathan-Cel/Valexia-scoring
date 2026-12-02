@@ -1,6 +1,6 @@
 // Composants Material 3 Expressive : icônes Material Symbols, boutons, groupe de boutons connectés, onglets,
 // indicateur de chargement à forme changeante, snackbar, dialogue et feuille latérale.
-import { useEffect, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import type { Rating } from '../api'
 
 /** Icône Material Symbols Rounded ; `fill` active la version pleine (état sélectionné). */
@@ -90,13 +90,18 @@ export function Modal({ kind, title, onClose, children, footer, headline, classN
   kind: 'dialog' | 'sheet'; title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; headline?: ReactNode
   className?: string
 }) {
+  const scrim = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    // fenêtres superposées (le PDF ouvert depuis le rapport) : Échap ne ferme que celle du dessus
+    const onKey = (e: KeyboardEvent) => {
+      const all = document.querySelectorAll('.scrim')
+      if (e.key === 'Escape' && all[all.length - 1] === scrim.current) onClose()
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
   return (
-    <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div ref={scrim} className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`${kind} ${className}`} role="dialog" aria-modal="true">
         <header className="modal-head">
           <div className="modal-title">

@@ -376,6 +376,48 @@ const json = (method: string, body?: unknown): RequestInit => ({
   body: body === undefined ? undefined : JSON.stringify(body),
 })
 
+/** Chiffre citable du rapport IA : le texte le cite par sa référence ({{CA_2025}}), l'interface le rend cliquable. */
+export interface ReportRef {
+  id: string
+  libelle: string
+  exercice: number | null
+  brut: number
+  unite: Unit
+  valeur: string
+  nature: 'donnee' | 'agregat' | 'ratio' | 'score' | 'famille'
+  /** clé du glossaire (CA, EBE, R02.4...) ou SCORE, SCORE_GLOBAL, CONFIANCE, identifiant de famille */
+  cle: string
+  exercise_id: number
+  page: number | null
+  pdf_exercise: number | null
+  appreciation: Rating | null
+}
+
+export interface ReportPoint { titre: string; detail: string }
+
+/** rapport financier rédigé par IA (SCRUM-100) */
+export interface AiReport {
+  rapport: {
+    titre: string
+    synthese: string
+    points_forts: ReportPoint[]
+    points_de_vigilance: (ReportPoint & { gravite: 'critique' | 'majeur' | 'attention' })[]
+    analyse: { theme: string; tendance: 'amelioration' | 'stable' | 'degradation' | 'contraste'; analyse: string }[]
+    questions_cedant: string[]
+    documents_a_demander: string[]
+    prochaines_actions: string[]
+  }
+  references: Record<string, ReportRef>
+  controle: { references_inconnues: string[]; nombres_non_verifies: string[] }
+  entreprise: string
+  exercices: number[]
+  recommandation: string
+  modele: string
+  genere_le: string
+  markdown: string
+  filename: string
+}
+
 /** Donnée (ou ligne de liasse) à montrer surlignée dans son PDF. */
 export interface PdfTarget {
   exerciseId: number
@@ -435,7 +477,22 @@ export const api = {
   pageImageUrl: (exerciseId: number, page: number) => `/api/exercises/${exerciseId}/pages/${page}.png`,
   pdfUrl: (exerciseId: number, page?: number) => `/api/exercises/${exerciseId}/pdf` + (page ? `#page=${page}` : ''),
   /** rapport financier rédigé par IA (SCRUM-100) : appel payant, à la demande */
-  rapport: (companyId: number) => request<{ markdown: string; filename: string }>(`/api/companies/${companyId}/rapport`, json('POST')),
+  rapport: (companyId: number) => request<AiReport>(`/api/companies/${companyId}/rapport`, json('POST')),
+  /** le rapport déjà rédigé, mis en page en PDF par le serveur (sans nouvel appel au modèle) */
+  rapportPdf: async (companyId: number, report: AiReport): Promise<Blob> => {
+    let response: Response
+    try {
+      response = await fetch(`/api/companies/${companyId}/rapport/pdf`,
+        json('POST', { rapport: report.rapport, modele: report.modele, genere_le: report.genere_le }))
+    } catch {
+      throw new ApiError('Serveur VALEXIA injoignable. Vérifiez que l’application est lancée (app/run.sh).', 0)
+    }
+    if (!response.ok) {
+      const detail = await response.json().then((b) => b?.detail, () => null)
+      throw new ApiError(typeof detail === 'string' ? detail : `Création du PDF impossible (erreur ${response.status}).`, response.status)
+    }
+    return response.blob()
+  },
   csvUrl: (companyId: number, exerciseId?: number) =>
     `/api/companies/${companyId}/export.csv` + (exerciseId ? `?exercise_id=${exerciseId}` : ''),
 }

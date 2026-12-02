@@ -11,6 +11,7 @@ import { Executive } from './Executive'
 import { GlossaryProvider, Term, TermInfo, useGlossary } from './Glossary'
 import { OverridesCard } from './Missing'
 import { FindInPdfButton, PdfFind } from './PdfFind'
+import { ReportDialog } from './ReportDialog'
 import { Retraitements } from './Retraitements'
 import { Valorisation } from './Valorisation'
 import { RatioList, RatioSheet, sortRatios, trendOf, TrendText } from './Ratios'
@@ -76,22 +77,7 @@ export function Dashboard({ company, glossary, busy, onFiles, onChanged, onDelet
     }
   }
 
-  const [writing, setWriting] = useState(false)
-  const downloadReport = async () => {
-    setWriting(true)
-    try {
-      const { markdown, filename } = await api.rapport(company.id)
-      const link = document.createElement('a')
-      link.href = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }))
-      link.download = filename
-      link.click()
-      URL.revokeObjectURL(link.href)
-    } catch (err) {
-      notify(err instanceof ApiError ? err.message : 'Rapport impossible à générer.', 'error')
-    } finally {
-      setWriting(false)
-    }
-  }
+  const [reportOpen, setReportOpen] = useState(false)
 
   return (
     <GlossaryProvider glossary={glossary} exercise={exercise ?? null} catalog={company.catalog}
@@ -128,8 +114,7 @@ export function Dashboard({ company, glossary, busy, onFiles, onChanged, onDelet
               <div className="dash-actions">
                 <Button variant="tonal" icon="add" onClick={browse} disabled={busy}>Ajouter un bilan</Button>
                 {exercise && <a className="btn btn-outlined" href={api.csvUrl(company.id, exercise.id)} download><Icon name="download" size={20} />CSV</a>}
-                {exercise && <Button variant="outlined" icon={writing ? 'hourglass_top' : 'auto_awesome'} onClick={downloadReport} disabled={writing}>
-                  {writing ? 'Rédaction…' : 'Rapport IA'}</Button>}
+                {exercise && <Button variant="outlined" icon="auto_awesome" onClick={() => setReportOpen(true)}>Rapport IA</Button>}
                 <IconButton icon="delete" label="Supprimer l’entreprise" onClick={onDeleteCompany} />
               </div>
             </header>
@@ -182,6 +167,10 @@ export function Dashboard({ company, glossary, busy, onFiles, onChanged, onDelet
                   </>
                 )}
 
+                {reportOpen && (
+                  <ReportDialog company={company} glossary={glossary} onClose={() => setReportOpen(false)}
+                    onShowInPdf={setPdfTarget} onOpenRatio={(id, ratioId) => { setExerciseId(id); setOpenRatio(ratioId) }} />
+                )}
                 {meta && <RatioSheet meta={meta} exercise={exercise} company={company} onClose={() => setOpenRatio(null)}
                   onFill={() => fill(exercise.ratios[meta.id].missing_key)} onChanged={onChanged} notify={notify} />}
                 {pdfTarget && <PdfFind target={pdfTarget} onClose={() => setPdfTarget(null)} />}
