@@ -36,3 +36,14 @@ Choix faits sans validation de l'équipe ni de M. Akbi, à revoir ensemble. Chaq
 - **Trésorerie nette gardée** parmi les indicateurs (elle n'est pas dans le ticket mais était dans la règle
   provisoire). **Baisse du BFR = amélioration**, en valeur absolue (pas rapportée au CA).
 - **Exercice N-1 manquant** : la tendance compare au précédent disponible dans les 3 dernières années.
+
+## SCRUM-99 – Risk Engine
+
+- **Classement des alertes** (voir `documentation/tendance-et-risques.md`) : les 3 situations qui menacent la
+  continuité (capitaux propres négatifs ou sous la moitié du capital, crise de trésorerie) et l'EBE négatif
+  récurrent sont Critical ; EBE négatif, dette > 6 ans d'EBE, CAF négative et CA en baisse continue sont Major.
+- **Seuils** : délai clients 90 jours, hausse du BFR 15 jours de CA, hausse du délai clients 20 jours.
+  → constantes en tête de `module_risques/__init__.py`.
+- **EBE négatif récurrent** exige que le dernier exercice soit négatif : un EBE redevenu positif ne déclenche rien.
+- **Les garde-fous du score ne changent pas** : le Risk Engine ne modifie pas le score, il s'affiche à côté.
+- **Nouveau module `module_risques`** à la racine, comme les autres briques.
