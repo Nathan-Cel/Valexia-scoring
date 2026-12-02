@@ -13,7 +13,7 @@ il extrait la liasse fiscale, calcule 66 ratios financiers, le VALEXIA score, le
 | `module_score/` | VALEXIA score annuel et sur 3 ans, Trend Indicator, Confidence Score, versions des poids, AHP. |
 | `module_risques/` | Risk Engine : alertes Critical, Major et Warning. |
 | `module_valorisation/` | Valorisation approfondie et faisabilité du financement de la reprise. |
-| `module_rapport/` | Brique IA : rapport financier utilisateur rédigé par Claude à partir des calculs. |
+| `module_rapport/` | Brique IA : rapport financier utilisateur rédigé par un modèle de langage (fournisseur au choix) à partir des calculs. |
 | `benchmark/` | Golden Dataset synthétique et analyse de sensibilité. |
 | `documentation/` | Documentation technique (architecture, méthode, ratios, API, licences, limites). |
 | `decisions.md` | Choix faits sans validation de l'équipe, à revoir ensemble. |
@@ -52,8 +52,15 @@ export CSV). Chaque terme financier est cliquable (définition, valeur, calcul) 
 définitions, seuils d'appréciation et familles sont dans `module_ratios/glossaire.py` (proposition à valider).
 Le thème Material 3 Expressive est généré par `node app/frontend/scripts/gen-theme.mjs`. Les données restent dans `app/data/` (non versionné).
 
-Le bouton **Rapport IA** rédige le rapport financier utilisateur avec Claude (`module_rapport`) : définir
-`ANTHROPIC_API_KEY` avant `bash app/run.sh`. Chaque génération est un appel payant.
+Le bouton **Rapport IA** rédige le rapport financier utilisateur (`module_rapport`) avec le modèle de son choix.
+Avant `bash app/run.sh`, définir le modèle (`fournisseur/modèle`) et la clé du fournisseur :
+
+```bash
+export VALEXIA_LLM_MODEL="anthropic/claude-opus-5-5"   # ou openai/…, mistral/…, gemini/…, groq/…, openrouter/…, ollama/…
+export VALEXIA_LLM_API_KEY="..."                      # inutile pour Ollama (modèle local)
+```
+
+Voir `documentation/rapport-ia.md`. Chaque génération est un appel payant (sauf modèle local).
 
 Pour développer l'interface : `.venv/bin/python -m uvicorn app.backend.main:app --port 8000` dans un terminal et
 `npm run dev` dans `app/frontend/` (rechargement à chaud).

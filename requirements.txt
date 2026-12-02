@@ -6,4 +6,4 @@ uvicorn
 python-multipart
 rapidfuzz
 pytest
-anthropic
+openai

@@ -428,6 +428,44 @@ def export_csv(company_id: int, exercise_id: int | None = None):
                     headers={"Content-Disposition": f'attachment; filename="ratios_{safe}_{suffix}.csv"'})
 
 
+@app.post("/api/companies/{company_id}/rapport")
+def rapport(company_id: int):
+    """Rapport financier utilisateur rédigé par IA à partir des calculs vérifiés (SCRUM-100).
+
+    Fournisseur au choix (API compatible OpenAI) : VALEXIA_LLM_MODEL et VALEXIA_LLM_API_KEY, voir module_rapport.
+    """
+    import openai
+
+    import module_rapport
+
+    view = _view(company_id)
+    if not view["exercises"]:
+        raise HTTPException(404, "Aucun exercice à analyser.")
+    try:
+        config = module_rapport.config_llm()
+    except module_rapport.ConfigurationIA as e:
+        raise HTTPException(503, f"Rapport IA indisponible : {e}.")
+    faits = module_rapport.faits_depuis_vue(view)
+    try:
+        texte = module_rapport.generer(faits, config=config)
+    except openai.AuthenticationError:
+        raise HTTPException(503, f"Clé API refusée par {config.fournisseur} : vérifier VALEXIA_LLM_API_KEY.")
+    except openai.NotFoundError:
+        raise HTTPException(503, f"Modèle « {config.modele} » introuvable chez {config.fournisseur} : "
+                                 "vérifier VALEXIA_LLM_MODEL.")
+    except openai.RateLimitError:
+        raise HTTPException(429, "Trop de demandes au service IA (ou crédit épuisé) : réessayer plus tard.")
+    except openai.APIStatusError as e:
+        raise HTTPException(502, f"Le service IA a répondu par une erreur ({e.status_code}).")
+    except openai.APIConnectionError:
+        raise HTTPException(503, f"Service IA injoignable ({config.base_url}) : vérifier la connexion.")
+    except RuntimeError as e:
+        raise HTTPException(502, str(e))
+    md = module_rapport.markdown(faits, texte, module_rapport.verifier(texte, faits), config.libelle)
+    safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in view["name"])
+    return {"markdown": md, "filename": f"rapport_{safe}.md"}
+
+
 @app.api_route("/api/{path:path}", methods=["GET", "POST", "PATCH", "DELETE"])
 def api_not_found(path: str):
     raise HTTPException(404, f"Route inconnue : /api/{path}")
@@ -435,36 +473,3 @@ def api_not_found(path: str):
 
 if DIST.is_dir():
     app.mount("/", StaticFiles(directory=DIST, html=True), name="frontend")
-
-
-@app.post("/api/companies/{company_id}/rapport")
-def rapport(company_id: int):
-    """Rapport financier utilisateur rédigé par IA à partir des calculs vérifiés (SCRUM-100)."""
-    import anthropic
-
-    import module_rapport
-
-    view = _view(company_id)
-    if not view["exercises"]:
-        raise HTTPException(404, "Aucun exercice à analyser.")
-    faits = module_rapport.faits_depuis_vue(view)
-    try:
-        texte = module_rapport.generer(faits)
-    except anthropic.AuthenticationError:
-        raise HTTPException(503, "Clé API Anthropic refusée : vérifier ANTHROPIC_API_KEY.")
-    except anthropic.RateLimitError:
-        raise HTTPException(429, "Trop de demandes au service IA : réessayer dans une minute.")
-    except anthropic.APIStatusError as e:
-        raise HTTPException(502, f"Le service IA a répondu par une erreur ({e.status_code}).")
-    except anthropic.APIConnectionError:
-        raise HTTPException(503, "Service IA injoignable : vérifier la connexion Internet.")
-    except TypeError as e:
-        # aucune clé configurée : le SDK ne trouve aucun moyen de s'authentifier
-        if "authentication method" not in str(e):
-            raise
-        raise HTTPException(503, "Rapport IA indisponible : définir ANTHROPIC_API_KEY avant de lancer l'interface.")
-    except RuntimeError as e:
-        raise HTTPException(502, str(e))
-    md = module_rapport.markdown(faits, texte, module_rapport.verifier(texte, faits))
-    safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in view["name"])
-    return {"markdown": md, "filename": f"rapport_{safe}.md"}

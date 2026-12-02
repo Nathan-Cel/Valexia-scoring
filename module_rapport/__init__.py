@@ -6,18 +6,79 @@ texte généré est ensuite comparé aux faits ; ceux qui n'y figurent pas sont 
 
     from module_rapport import faits_depuis_vue, generer, verifier, markdown
     faits = faits_depuis_vue(vue)                 # vue : analysis.company_view(...)
-    rapport = generer(faits)                      # appel à Claude (ANTHROPIC_API_KEY)
+    rapport = generer(faits)                      # appel au modèle configuré (voir ci-dessous)
     print(markdown(faits, rapport, verifier(rapport, faits)))
+
+Fournisseur au choix : tout service qui expose l'API « chat completions » compatible OpenAI (OpenAI, Anthropic,
+Mistral, Gemini, Groq, OpenRouter, DeepSeek, Ollama en local...). Deux variables d'environnement suffisent :
+
+    VALEXIA_LLM_MODEL="anthropic/claude-opus-5-5"     # fournisseur/modèle (fournisseurs connus : FOURNISSEURS)
+    VALEXIA_LLM_API_KEY="..."                         # clé du fournisseur (inutile pour Ollama)
+
+Pour un autre fournisseur compatible : VALEXIA_LLM_BASE_URL="https://.../v1" et VALEXIA_LLM_MODEL="nom-du-modele".
 """
 from __future__ import annotations
 
 import json
+import os
 import re
+from dataclasses import dataclass
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
-MODELE = "claude-opus-5-5"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
+
+# préfixe du modèle -> adresse de l'API compatible OpenAI du fournisseur
+FOURNISSEURS = {
+    "openai": "https://api.openai.com/v1",
+    "anthropic": "https://api.anthropic.com/v1/",
+    "mistral": "https://api.mistral.ai/v1",
+    "gemini": "https://generativelanguage.googleapis.com/v1beta/openai/",
+    "groq": "https://api.groq.com/openai/v1",
+    "openrouter": "https://openrouter.ai/api/v1",
+    "deepseek": "https://api.deepseek.com/v1",
+    "ollama": "http://localhost:11434/v1",
+}
+SANS_CLE = ("ollama",)   # fournisseurs locaux : pas de clé
+TENTATIVES = 2           # une réponse qui n'est pas un JSON valide est redemandée une fois
+
+
+class ConfigurationIA(RuntimeError):
+    """Modèle ou clé non configurés."""
+
+
+@dataclass
+class ConfigLLM:
+    modele: str          # nom du modèle tel que l'attend le fournisseur (sans le préfixe)
+    base_url: str
+    api_key: str
+    fournisseur: str     # préfixe connu, ou "personnalisé"
+
+    @property
+    def libelle(self) -> str:
+        return f"{self.fournisseur}/{self.modele}" if self.fournisseur != "personnalisé" else self.modele
+
+
+def config_llm(env: dict | None = None) -> ConfigLLM:
+    """Configuration lue dans l'environnement (VALEXIA_LLM_MODEL, VALEXIA_LLM_API_KEY, VALEXIA_LLM_BASE_URL)."""
+    env = os.environ if env is None else env
+    modele = (env.get("VALEXIA_LLM_MODEL") or "").strip()
+    cle = (env.get("VALEXIA_LLM_API_KEY") or "").strip()
+    base_url = (env.get("VALEXIA_LLM_BASE_URL") or "").strip()
+    if not modele:
+        raise ConfigurationIA("définir VALEXIA_LLM_MODEL (ex. « anthropic/claude-opus-5-5 », « openai/gpt-5 », "
+                              "« mistral/mistral-large-latest ») avant de lancer l'interface")
+    prefixe, _, reste = modele.partition("/")
+    if base_url:
+        fournisseur = "personnalisé"
+    elif prefixe in FOURNISSEURS and reste:
+        fournisseur, modele, base_url = prefixe, reste, FOURNISSEURS[prefixe]
+    else:
+        raise ConfigurationIA(f"fournisseur inconnu dans « {modele} » : écrire fournisseur/modèle avec un fournisseur "
+                              f"parmi {', '.join(FOURNISSEURS)}, ou définir VALEXIA_LLM_BASE_URL")
+    if not cle and fournisseur not in SANS_CLE:
+        raise ConfigurationIA("définir VALEXIA_LLM_API_KEY (clé API du fournisseur) avant de lancer l'interface")
+    return ConfigLLM(modele, base_url, cle or "sans-cle", fournisseur)
 
 CONSIGNES = """Tu es analyste financier pour VALEXIA, une plateforme d'aide à la reprise de PME. Tu rédiges, en français,
 le rapport destiné au repreneur à partir des faits ci-dessous, calculés et vérifiés par le moteur VALEXIA.
@@ -95,24 +156,51 @@ def faits_depuis_vue(vue: dict) -> dict:
 # ---------------------------------------------------------------- génération
 
 
-def generer(faits: dict, client=None) -> Rapport:
-    """Rapport rédigé par Claude à partir des faits (structured output validé par Pydantic)."""
-    import anthropic
+def _schema() -> str:
+    return json.dumps(Rapport.model_json_schema(), ensure_ascii=False)
 
-    client = client or anthropic.Anthropic()
-    reponse = client.beta.messages.parse(
-        model=MODELE,
-        max_tokens=16000,
-        output_config={"effort": "high"},
-        betas=["server-side-fallback-2026-07-01"],
-        fallbacks="default",   # si le modèle refuse, l'API relance la requête sur un modèle de repli
-        system=CONSIGNES,
-        messages=[{"role": "user", "content": "Faits vérifiés (JSON) :\n" + json.dumps(faits, ensure_ascii=False, indent=1)}],
-        output_format=Rapport,
-    )
-    if reponse.stop_reason == "refusal" or reponse.parsed_output is None:
-        raise RuntimeError(f"Le modèle n'a pas produit de rapport (arrêt : {reponse.stop_reason}).")
-    return reponse.parsed_output
+
+def _lire_json(texte: str) -> Rapport:
+    """Rapport validé à partir de la réponse : JSON seul, ou entouré de texte ou d'un bloc ```json."""
+    texte = (texte or "").strip()
+    debut, fin = texte.find("{"), texte.rfind("}")
+    if debut < 0 or fin < debut:
+        raise ValueError("aucun objet JSON dans la réponse")
+    return Rapport.model_validate_json(texte[debut:fin + 1])
+
+
+def generer(faits: dict, client=None, config: ConfigLLM | None = None) -> Rapport:
+    """Rapport rédigé par le modèle configuré à partir des faits, validé par Pydantic.
+
+    client : client compatible OpenAI (openai.OpenAI) ; créé à partir de la configuration s'il n'est pas fourni.
+    """
+    if client is None:
+        import openai
+
+        config = config or config_llm()
+        client = openai.OpenAI(api_key=config.api_key, base_url=config.base_url)
+    modele = config.modele if config else os.environ.get("VALEXIA_LLM_MODEL", "")
+    messages = [
+        {"role": "system", "content": CONSIGNES + "\n\nRéponds uniquement par un objet JSON conforme à ce schéma, "
+                                                 "sans texte autour :\n" + _schema()},
+        {"role": "user", "content": "Faits vérifiés (JSON) :\n" + json.dumps(faits, ensure_ascii=False, indent=1)},
+    ]
+    erreur = None
+    for _ in range(TENTATIVES):
+        reponse = client.chat.completions.create(model=modele, messages=messages, max_tokens=16000)
+        choix = reponse.choices[0]
+        texte = choix.message.content or ""
+        if getattr(choix, "finish_reason", None) == "content_filter" or getattr(choix.message, "refusal", None):
+            raise RuntimeError("Le modèle a refusé de rédiger le rapport.")
+        try:
+            return _lire_json(texte)
+        except (ValueError, ValidationError) as e:
+            erreur = e
+            # on redemande une fois, en montrant au modèle ce qui n'allait pas
+            messages += [{"role": "assistant", "content": texte},
+                         {"role": "user", "content": f"Réponse invalide ({str(e)[:300]}). Renvoie uniquement l'objet "
+                                                     "JSON demandé, conforme au schéma."}]
+    raise RuntimeError(f"Le modèle n'a pas produit de rapport valide : {str(erreur)[:300]}")
 
 
 # ---------------------------------------------------------------- contrôle des chiffres
@@ -137,7 +225,7 @@ def verifier(rapport: Rapport, faits: dict) -> list[str]:
 # ---------------------------------------------------------------- rapport utilisateur
 
 
-def markdown(faits: dict, rapport: Rapport, non_verifies: list[str]) -> str:
+def markdown(faits: dict, rapport: Rapport, non_verifies: list[str], modele: str = "modèle de langage") -> str:
     liste = lambda items: "\n".join(f"- {i}" for i in items) or "- Aucun."
     g = faits["score_global_3_ans"]
     exercices = faits["exercices"]
@@ -182,6 +270,6 @@ Recommandation : {faits["recommandation"]}. Confidence Score : {faits["confidenc
 {liste(rapport.prochaines_actions)}
 
 ---
-Texte rédigé par IA ({MODELE}) à partir des seuls calculs du moteur VALEXIA ; chiffres contrôlés automatiquement.
+Texte rédigé par IA ({modele}) à partir des seuls calculs du moteur VALEXIA ; chiffres contrôlés automatiquement.
 Rapport version {VERSION}. Le détail des calculs est dans l'interface (rapport technique).
 """
