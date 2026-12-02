@@ -147,3 +147,13 @@ CLASSES: list[tuple[float, str, str]] = [
 
 SEUIL_CONFIANCE = 0.60   # en dessous, le score est affiché comme « indicatif »
 SEUIL_PRIX = 50          # note de prix sous laquelle le prix est jugé trop élevé
+
+# ---------------------------------------------------------------------------------------------------------------
+# 5. Score global sur les 3 derniers exercices (SCRUM-95)
+#    Poids de N, N-1 et N-2, renormalisés s'il manque un exercice.
+# ---------------------------------------------------------------------------------------------------------------
+PONDERATION_EXERCICES = (50, 30, 20)             # proposée par M. Akbi
+PONDERATION_EXERCICES_VARIANTE = (60, 30, 10)    # proposition de l'équipe, affichée pour comparaison
+# Une bonne moyenne ne masque pas un risque récent : si le dernier exercice perd au moins ce nombre de points
+# ou déclenche un garde-fou, le score global ne dépasse pas celui du dernier exercice.
+SEUIL_DEGRADATION = 3
