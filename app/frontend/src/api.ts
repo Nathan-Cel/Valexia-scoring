@@ -259,7 +259,9 @@ export interface ExecutiveSummary {
     depuis: number
     delta: number | null
     niveau: TrendLevel | null
-    signaux: { key: KpiKey; label: string; sens: 'hausse' | 'baisse'; qualite: 'good' | 'bad'; avant: number; apres: number }[]
+    solde: number
+    signal: number
+    signaux: { key: string; label: string; sens: 'hausse' | 'baisse'; qualite: 'good' | 'bad'; avant: number; apres: number }[]
     ruptures: string[]
   } | null
   confiance: number
@@ -267,7 +269,7 @@ export interface ExecutiveSummary {
   forces: NoteP1[]
   risques: ({ type: 'garde-fou'; texte: string } | ({ type: 'ratio' } & NoteP1))[]
   verifications: { texte: string; source: string }[]
-  seuils: { tendance: [number, number]; force: number; risque: number }
+  seuils: { force: number; risque: number }
 }
 
 export interface UploadResult {

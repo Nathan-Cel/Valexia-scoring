@@ -15,6 +15,7 @@ from module_ratios import retraitements as rt
 from module_score import calculer_score, config as score_config
 from module_score.confiance import controles_depuis, evaluer_confiance
 from module_score.pluriannuel import score_global
+from module_score.tendance import tendance
 
 # Paramètres saisis par l'utilisateur (absents des liasses)
 USER_PARAMS = {
@@ -408,21 +409,9 @@ def company_view(company: dict, exercises: list[dict]) -> dict:
 
 # ---------------------------------------------------------------------------------------------------------------
 # Executive Summary : la lecture en une page du dernier exercice, replacé dans ses années précédentes.
-# Règles PROVISOIRES (en attendant le Trend Indicator et le Confidence Score validés par M. Akbi).
+# Forces et risques : règles provisoires ; tendance : module_score/tendance.py (SCRUM-98).
 # ---------------------------------------------------------------------------------------------------------------
-SEUILS_TENDANCE = (3, 10)   # écart de score (points) : stabilité sous 3, significatif à partir de 10
 FORCE_MIN, RISQUE_MAX = 70, 40
-VARIATION_MIN = 0.02        # variation relative sous laquelle un indicateur est jugé stable
-
-# indicateur -> (libellé, plus élevé = mieux)
-SIGNAUX = {
-    "CA": ("Chiffre d'affaires", True),
-    "EBE": ("EBE", True),
-    "CAF": ("CAF", True),
-    "FCF": ("Free cash flow", True),
-    "TRESO_NETTE": ("Trésorerie nette", True),
-    "DETTE_NETTE": ("Dette nette", False),
-}
 
 # famille en risque -> vérification à mener
 VERIFICATIONS = {
@@ -438,29 +427,16 @@ VERIFICATIONS = {
 }
 
 
-def _tendance(dernier: dict, precedent: dict | None) -> dict | None:
-    if precedent is None:
-        return None
-    a, b = precedent["score"]["score"], dernier["score"]["score"]
-    delta = None if a is None or b is None else round(b - a, 1)
-    if delta is None:
-        niveau = None
-    else:
-        modere, fort = SEUILS_TENDANCE
-        niveau = ("amelioration_forte" if delta >= fort else "amelioration" if delta >= modere
-                  else "degradation_forte" if delta <= -fort else "degradation" if delta <= -modere else "stable")
-    signaux = []
-    for key, (label, up) in SIGNAUX.items():
-        x0, x1 = precedent["kpis"].get(key), dernier["kpis"].get(key)
-        # variation de moins de 2 % : considérée comme stable, pas comme un signal
-        if x0 is None or x1 is None or abs(x1 - x0) < VARIATION_MIN * max(abs(x0), 1):
-            continue
-        mieux = (x1 > x0) == up
-        signaux.append({"key": key, "label": label, "sens": "hausse" if x1 > x0 else "baisse",
-                        "qualite": "good" if mieux else "bad", "avant": x0, "apres": x1})
-    nouveaux = [p for p in dernier["score"]["plafonds"] if p not in precedent["score"]["plafonds"]]
-    return {"depuis": precedent["exercice"], "delta": delta, "niveau": niveau, "signaux": signaux,
-            "ruptures": nouveaux}
+def _tendance(views: list[dict]) -> dict | None:
+    """Trend Indicator (SCRUM-98) sur les exercices des 3 dernières années."""
+    dernier = views[-1]["exercice"]
+    serie = [{"exercice": v["exercice"], "score": v["score"]["score"], "plafonds": v["score"]["plafonds"],
+              "indicateurs": {**v["kpis"],
+                              # sans retraitement validé, l'EBE retraité répète l'EBE comptable : compté une fois
+                              "EBE_RETRAITE": v["ebe"]["ebe_retraite"] if v["ebe"]["lignes"] else None,
+                              "BFR_EXP": v["values"].get("BFR_EXP", {}).get("value")}}
+             for v in views if v["exercice"] is not None and dernier is not None and dernier - v["exercice"] < 3]
+    return tendance(serie)
 
 
 def _score_global(views: list[dict]) -> dict | None:
@@ -474,7 +450,6 @@ def resume_executif(views: list[dict], params: dict, controles_serie: list | Non
     if not views:
         return None
     dernier = views[-1]
-    precedent = next((v for v in views if v["id"] == dernier["n1_id"]), None)
     notes = sorted(dernier["score"]["notes_p1"], key=lambda n: n["note"])
     forces = [n for n in reversed(notes) if n["note"] >= FORCE_MIN][:3]
     risques = [{"type": "garde-fou", "texte": p} for p in dernier["score"]["plafonds"]]
@@ -509,13 +484,13 @@ def resume_executif(views: list[dict], params: dict, controles_serie: list | Non
         "nb_exercices": len(views),
         "scores": [{"exercice": v["exercice"], "score": v["score"]["score"], "classe": v["score"]["classe"]} for v in views],
         "score_global": _score_global(views),
-        "tendance": _tendance(dernier, precedent),
+        "tendance": _tendance(views),
         "confiance": dernier["score"]["confiance"],
         "indicatif": dernier["score"]["indicatif"],
         "forces": forces,
         "risques": risques,
         "verifications": verifs,
-        "seuils": {"tendance": SEUILS_TENDANCE, "force": FORCE_MIN, "risque": RISQUE_MAX},
+        "seuils": {"force": FORCE_MIN, "risque": RISQUE_MAX},
     }
 
 
