@@ -5,7 +5,7 @@ par M. Akbi (atelier de pondération AHP). Elles sont regroupées ici pour être
 """
 from __future__ import annotations
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"   # version des paramètres utilisée par défaut (voir POIDS_FAMILLES)
 
 # ---------------------------------------------------------------------------------------------------------------
 # 1. Notation de chaque ratio sur 0-100
@@ -105,18 +105,25 @@ NOTE_SI_NON_SIGNIFICATIF: dict[str, float] = {
 # ---------------------------------------------------------------------------------------------------------------
 POIDS_PRIORITE = {"P1": 3, "P2": 2, "P3": 1}
 
-# numéro de famille (module_ratios) -> (nom court, poids sur 100). La famille 9 (valorisation) est hors score.
-FAMILLES: dict[int, tuple[str, float]] = {
-    5: ("Solvabilité & endettement", 20),
-    3: ("Rentabilité", 15),
-    8: ("Cash & investissements", 15),
-    2: ("Marges", 12),
-    10: ("Trésorerie", 10),
-    6: ("Liquidité", 10),
-    7: ("BFR", 10),
-    1: ("Croissance & activité", 5),
-    4: ("Point mort", 3),
+# numéro de famille (module_ratios) -> nom court. La famille 9 (valorisation) est hors score.
+NOMS_FAMILLES: dict[int, str] = {
+    5: "Solvabilité & endettement",
+    3: "Rentabilité",
+    8: "Cash & investissements",
+    2: "Marges",
+    10: "Trésorerie",
+    6: "Liquidité",
+    7: "BFR",
+    1: "Croissance & activité",
+    4: "Point mort",
 }
+# Poids des familles sur 100, par version des paramètres : on peut rejouer un dossier avec une ancienne version
+# et comparer (python -m module_score.comparer). Seuls ces poids changent d'une version à l'autre.
+POIDS_FAMILLES: dict[str, dict[int, float]] = {
+    "0.1.0": {5: 20, 3: 15, 8: 15, 2: 12, 10: 10, 6: 10, 7: 10, 1: 5, 4: 3},   # proposition initiale de l'équipe
+    "0.2.0": {5: 20, 3: 12, 8: 20, 2: 10, 10: 10, 6: 8, 7: 8, 1: 8, 4: 4},     # M. Akbi, 25/11/2026 (SCRUM-96)
+}
+FAMILLES: dict[int, tuple[str, float]] = {n: (NOMS_FAMILLES[n], p) for n, p in POIDS_FAMILLES[VERSION].items()}
 FAMILLE_PRIX = 9
 
 # ---------------------------------------------------------------------------------------------------------------

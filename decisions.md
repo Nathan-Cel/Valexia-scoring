@@ -14,3 +14,14 @@ Choix faits sans validation de l'équipe ni de M. Akbi, à revoir ensemble. Chaq
 - **Pas de score global** si le dernier exercice n'a pas de score.
 - **Affichage** : le score principal reste celui du dernier exercice ; le score global est une ligne de la carte
   VALEXIA Score. À décider : lequel des deux doit être « le » VALEXIA Score.
+
+## SCRUM-96 – Pondérations et AHP
+
+- **Les poids de M. Akbi deviennent la version par défaut (0.2.0)**. L'ancienne (0.1.0) reste rejouable.
+  → `module_score/config.py` (`VERSION`, `POIDS_FAMILLES`).
+- **Seuls les poids des familles sont versionnés**, pas encore les bornes ni les plafonds (rien n'a changé dessus).
+- **Les dossiers ne conservent pas la version qui les a produits** : l'interface recalcule toujours avec la version
+  par défaut. L'outil de rejeu et de comparaison est en ligne de commande (`python -m module_score.comparer`).
+- **Matrice AHP de départ** déduite des poids proposés (arrondis à l'échelle de Saaty) : elle sert de base de
+  discussion, pas de résultat d'atelier. → `documentation/ponderations.md`.
+- **La documentation va dans `documentation/`** : `docs/` contient les PDF des clients et n'est pas versionné.
