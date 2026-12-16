@@ -10,7 +10,7 @@
 - **Exercices non comparables** : un exercice de plus ou moins de 12 mois est signalé mais pas ramené à 12 mois ;
   une fusion ou une cession d'activité ne se voit pas dans la liasse.
 - **Données de test** : 6 exercices réels lisibles (2 entreprises) ; le reste du Golden Dataset est synthétique.
-- **Rapport IA** : le contrôle porte sur les nombres, pas sur le raisonnement ; jamais testé avec un vrai appel.
+- **Rapport IA** : le contrôle porte sur les nombres, pas sur le raisonnement ; testé avec de vrais appels (Groq le 2 décembre, modèle local le 9 décembre), qui ont montré des erreurs d'interprétation malgré des chiffres justes.
 - **Valorisation et financement** : prix, WACC, flux prévisionnels et plan de financement sont saisis à la main ;
   le cash-flow disponible est estimé (EBE normatif − IS − dotations), sans plan d'affaires.
 
