@@ -25,9 +25,12 @@ let nextKey = 1
 export default function App() {
   const [companies, setCompanies] = useState<CompanySummary[] | null>(null)
   const [selected, setSelected] = useState<number | null>(readHash)
-  const [company, setCompany] = useState<Company | null>(null)
+  // dernière entreprise chargée (ou son erreur), rattachée à son id : rien à remettre à zéro quand la sélection change
+  const [loaded, setLoaded] = useState<{ id: number; company: Company | null; error: string | null } | null>(null)
+  const current = loaded !== null && loaded.id === selected ? loaded : null
+  const company = current?.company ?? null
+  const loadError = current?.error ?? null
   const [glossary, setGlossary] = useState<Glossary | null>(null)
-  const [loadError, setLoadError] = useState<string | null>(null)
   const [online, setOnline] = useState(true)
   const [pdftotext, setPdftotext] = useState(true)
   const [snack, setSnack] = useState<Snack | null>(null)
@@ -47,29 +50,25 @@ export default function App() {
     notify(err instanceof ApiError ? err.message : fallback, 'error')
   }, [notify])
 
-  const refreshList = useCallback(async () => {
-    try {
-      setCompanies(await api.companies())
-      setOnline(true)
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 0) setOnline(false)
-    }
-  }, [])
+  const refreshList = useCallback(() => api.companies().then(
+    (list) => { setCompanies(list); setOnline(true) },
+    (err) => { if (err instanceof ApiError && err.status === 0) setOnline(false) },
+  ), [])
 
-  const loadCompany = useCallback(async (id: number) => {
+  const loadCompany = useCallback((id: number) => {
     const ticket = ++requested.current
-    setLoadError(null)
-    try {
-      const data = await api.company(id)
-      if (ticket !== requested.current) return // une autre entreprise a été ouverte entre-temps
-      setCompany(data)
-      setOnline(true)
-    } catch (err) {
-      if (ticket !== requested.current) return
-      setCompany(null)
-      if (err instanceof ApiError && err.status === 0) setOnline(false)
-      setLoadError(err instanceof ApiError ? err.message : 'Chargement impossible.')
-    }
+    return api.company(id).then(
+      (data) => {
+        if (ticket !== requested.current) return // une autre entreprise a été ouverte entre-temps
+        setLoaded({ id, company: data, error: null })
+        setOnline(true)
+      },
+      (err) => {
+        if (ticket !== requested.current) return
+        if (err instanceof ApiError && err.status === 0) setOnline(false)
+        setLoaded({ id, company: null, error: err instanceof ApiError ? err.message : 'Chargement impossible.' })
+      },
+    )
   }, [])
 
   const select = useCallback((id: number | null) => {
@@ -107,8 +106,7 @@ export default function App() {
   }, [refreshList])
 
   useEffect(() => {
-    if (selected === null) { requested.current++; setCompany(null); setLoadError(null); return }
-    setCompany((c) => (c?.id === selected ? c : null))
+    if (selected === null) { requested.current++; return }   // abandonne un chargement en cours
     void loadCompany(selected)
   }, [selected, loadCompany])
 
@@ -230,7 +228,7 @@ export default function App() {
             <h2>Impossible d’afficher cette entreprise</h2>
             <p>{loadError}</p>
             <div className="form-actions">
-              <Button variant="filled" icon="refresh" onClick={() => void loadCompany(selected)}>Réessayer</Button>
+              <Button variant="filled" icon="refresh" onClick={() => { setLoaded(null); void loadCompany(selected) }}>Réessayer</Button>
               <Button onClick={() => select(null)}>Nouvelle entreprise</Button>
             </div>
           </div>
@@ -239,7 +237,7 @@ export default function App() {
         {company && company.id === selected && (
           <Dashboard key={company.id} company={company} glossary={glossary} busy={blocked || !!upload?.busy}
             onFiles={(files) => void startUpload(files, company.id)}
-            onChanged={(c) => { setCompany(c); void refreshList() }}
+            onChanged={(c) => { setLoaded({ id: c.id, company: c, error: null }); void refreshList() }}
             onDeleteCompany={() => void deleteCompany()} onDeleteExercise={(e) => void deleteExercise(e)} notify={notify} />
         )}
       </main>

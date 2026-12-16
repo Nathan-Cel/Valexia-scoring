@@ -2,7 +2,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError, type Company, type Exercise, type LocateResult, type RatioValue } from '../api'
 import { euros, formatTerm, percent } from '../format'
-import { Term, useGlossary } from './Glossary'
+import { Term } from './Glossary'
+import { useGlossary } from './glossaryContext'
 import { Button, Icon, IconButton, Loader } from './ui'
 
 const POSITION = { haut: 'Haut de page', milieu: 'Milieu de page', bas: 'Bas de page' }
@@ -23,8 +24,11 @@ export function MissingHelp({ exercise, ratio, onGoParams, onChanged, notify }: 
   const key = ratio.missing_key!
   const unit = glossary?.terms[key]?.unit ?? 'eur'
   const isCount = unit === 'count'
-  const [state, setState] = useState<State>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
+  // résultat de la dernière recherche, rattaché à sa demande : une nouvelle demande affiche « en cours » d'elle-même
+  const request = `${exercise.id}|${key}|${attempt}`
+  const [answer, setAnswer] = useState<{ request: string; state: State } | null>(null)
+  const state: State = answer?.request === request ? answer.state : { status: 'loading' }
   const [value, setValue] = useState('')
   const [motif, setMotif] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -32,12 +36,13 @@ export function MissingHelp({ exercise, ratio, onGoParams, onChanged, notify }: 
 
   useEffect(() => {
     let cancelled = false
-    setState({ status: 'loading' })
     api.locate(exercise.id, key)
-      .then((result) => { if (!cancelled) setState({ status: 'done', result }) })
-      .catch((err) => { if (!cancelled) setState({ status: 'error', message: err instanceof ApiError ? err.message : 'Recherche impossible.' }) })
+      .then((result) => { if (!cancelled) setAnswer({ request, state: { status: 'done', result } }) })
+      .catch((err) => {
+        if (!cancelled) setAnswer({ request, state: { status: 'error', message: err instanceof ApiError ? err.message : 'Recherche impossible.' } })
+      })
     return () => { cancelled = true }
-  }, [exercise.id, key, attempt])
+  }, [exercise.id, key, request])
 
   const save = async (e: FormEvent) => {
     e.preventDefault()

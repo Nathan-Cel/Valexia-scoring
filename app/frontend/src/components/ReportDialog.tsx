@@ -81,26 +81,28 @@ export function ReportDialog({ company, glossary, onClose, onShowInPdf, onOpenRa
   const [todo, setTodo] = useState<Todo>('questions')
   const [done, setDone] = useState<Record<string, boolean>>({})
 
-  const generate = useCallback(async (force = false) => {
+  // rédaction ; l'état de départ (vide) est celui du composant à l'ouverture, ou remis par generate
+  const write = useCallback((force: boolean) => {
+    const timer = setTimeout(() => setStep(1), 700)
+    return fetchReport(company.id, force)
+      .then(
+        (report) => { setStep(2); setData(report) },
+        (err) => { setError(err instanceof ApiError || err instanceof FormatError ? err.message : 'Rapport impossible à générer.') },
+      )
+      .finally(() => clearTimeout(timer))
+  }, [company.id])
+
+  const generate = (force = false) => {
     setData(null)
     setError(null)
     setStep(0)
     setDone({})
-    const timer = setTimeout(() => setStep(1), 700)
-    try {
-      const report = await fetchReport(company.id, force)
-      setStep(2)
-      setData(report)
-    } catch (err) {
-      setError(err instanceof ApiError || err instanceof FormatError ? err.message : 'Rapport impossible à générer.')
-    } finally {
-      clearTimeout(timer)
-    }
-  }, [company.id])
+    void write(force)
+  }
 
   useEffect(() => {
-    if (!cache.has(company.id)) void generate()
-  }, [company.id, generate])
+    if (!cache.has(company.id)) void write(false)
+  }, [company.id, write])
 
   const tone: Rating | null = useMemo(() => {
     const classe = company.resume?.score_global?.classe ?? company.exercises[company.exercises.length - 1]?.score.classe

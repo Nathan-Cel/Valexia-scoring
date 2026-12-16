@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react'
 import { api, type Company, type Exercise, type Family, type RatioMeta } from '../api'
 import { formatDelta, formatRatio } from '../format'
 import { Sparkline } from './Charts'
-import { ButtonGroup, FilterChip, Icon, RATING } from './ui'
+import { RATING } from '../ratings'
+import { ButtonGroup, FilterChip, Icon } from './ui'
 
 type Filter = 'p1' | 'degrade' | 'manquant'
 

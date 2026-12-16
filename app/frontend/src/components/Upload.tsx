@@ -21,10 +21,11 @@ function pdfFiles(list: FileList | null): File[] {
 export function DropZone({ onFiles, disabled, className = '', children }: {
   onFiles: (files: File[]) => void; disabled?: boolean; className?: string; children: (over: boolean, browse: () => void) => ReactNode
 }) {
-  const input = useRef<HTMLInputElement>(null)
+  const [input, setInput] = useState<HTMLInputElement | null>(null)   // le sélecteur de fichiers caché
   const depth = useRef(0)
   const [over, setOver] = useState(false)
   const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer.types).includes('Files')
+  const openPicker = () => { if (!disabled) input?.click() }
 
   return (
     <div
@@ -38,9 +39,9 @@ export function DropZone({ onFiles, disabled, className = '', children }: {
         onFiles(pdfFiles(e.dataTransfer.files))
       }}
     >
-      <input ref={input} type="file" accept="application/pdf,.pdf" multiple hidden
+      <input ref={setInput} type="file" accept="application/pdf,.pdf" multiple hidden
         onChange={(e) => { onFiles(pdfFiles(e.target.files)); e.target.value = '' }} />
-      {children(over, () => !disabled && input.current?.click())}
+      {children(over, openPicker)}
     </div>
   )
 }

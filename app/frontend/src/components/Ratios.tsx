@@ -1,33 +1,15 @@
 // Ratios : ligne de liste segmentée (niveau 2) et feuille de détail avec décomposition du calcul (niveau 3).
 import type { KeyboardEvent } from 'react'
 import type { Company, Exercise, RatioMeta } from '../api'
-import { dateFr, familyShort, formatDelta, formatRatio } from '../format'
+import { dateFr, familyShort, formatRatio } from '../format'
+import { RATING, trendOf, type Trend } from '../ratings'
 import { Sparkline } from './Charts'
-import { FormulaTree, ReadableFormula, Term, useGlossary } from './Glossary'
+import { FormulaTree, ReadableFormula, Term } from './Glossary'
+import { useGlossary } from './glossaryContext'
 import { MissingHelp } from './Missing'
-import { Button, Icon, Modal, RATING, RatingChip } from './ui'
+import { Button, Icon, Modal, RatingChip } from './ui'
 
 const SENSE_TEXT = { up: 'Plus élevé = mieux', down: 'Plus bas = mieux', neutral: 'À interpréter selon le contexte' }
-
-export interface Trend {
-  text: string
-  direction: 'up' | 'down' | 'flat'
-  quality: 'good' | 'bad' | 'neutral'
-  previousYear: number
-}
-
-export function trendOf(meta: RatioMeta, exercise: Exercise, company: Company): Trend | null {
-  const previous = company.exercises.find((e) => e.id === exercise.n1_id)
-  const now = exercise.ratios[meta.id]?.value
-  const before = previous?.ratios[meta.id]?.value
-  if (!previous || now == null || before == null) return null
-  const text = formatDelta(now, before, meta.unit)
-  if (text === null) return null
-  const diff = now - before
-  const direction = diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat'
-  const quality = meta.sense === 'neutral' || diff === 0 ? 'neutral' : (diff > 0) === (meta.sense === 'up') ? 'good' : 'bad'
-  return { text, direction, quality, previousYear: previous.exercice }
-}
 
 const ARROW = { up: 'arrow_upward', down: 'arrow_downward', flat: 'arrow_forward' }
 
@@ -90,17 +72,6 @@ export function RatioList({ items, exercise, company, onOpen, onFill }: {
         onFill={() => onFill(exercise.ratios[m.id].missing_key, m.id)} />)}
     </ul>
   )
-}
-
-/** Ordre de lecture : calculés d'abord (les plus faibles en premier), puis non significatifs, puis à compléter. */
-export function sortRatios(items: RatioMeta[], exercise: Exercise): RatioMeta[] {
-  const rank = (m: RatioMeta) => {
-    const r = exercise.ratios[m.id]
-    if (r.status === 'missing') return 5
-    if (r.status === 'not_significant') return 4
-    return { bad: 0, medium: 1, good: 2 }[r.rating ?? 'good'] + (r.rating ? 0 : 1)
-  }
-  return [...items].sort((a, b) => rank(a) - rank(b))
 }
 
 function thresholdText(meta: RatioMeta): string | null {

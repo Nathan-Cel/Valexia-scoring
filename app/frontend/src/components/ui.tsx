@@ -2,6 +2,7 @@
 // indicateur de chargement à forme changeante, snackbar, dialogue et feuille latérale.
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import type { Rating } from '../api'
+import { RATING } from '../ratings'
 
 /** Icône Material Symbols Rounded ; `fill` active la version pleine (état sélectionné). */
 export function Icon({ name, size = 24, fill = false }: { name: string; size?: number; fill?: boolean }) {
@@ -158,12 +159,6 @@ export function FilterChip({ selected, onClick, children }: { selected: boolean;
     </button>
   )
 }
-
-export const RATING = {
-  good: { label: 'Bon', icon: 'check_circle' },
-  medium: { label: 'À surveiller', icon: 'error' },
-  bad: { label: 'Faible', icon: 'cancel' },
-} as const
 
 /** Appréciation d'un ratio : toujours une icône et un mot, jamais la couleur seule. */
 export function RatingChip({ rating, compact = false }: { rating: Rating; compact?: boolean }) {

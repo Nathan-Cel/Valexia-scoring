@@ -1,38 +1,21 @@
 // Glossaire cliquable : tout terme financier ouvre une info-bulle enrichie M3 (définition, valeur, calcul, lecture).
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Exercise, Glossary, PdfTarget, RatioMeta, Term as TermData, ValueSource } from '../api'
 import { formatRatio, formatTerm } from '../format'
 import { FindInPdfButton } from './PdfFind'
+import { Ctx, useGlossary } from './glossaryContext'
 import { Button, Icon, IconButton, RatingChip } from './ui'
 
 const KIND = { donnee: 'Donnée de la liasse', agregat: 'Agrégat calculé', parametre: 'Paramètre d’analyse', ratio: 'Ratio' }
 const SENSE = { up: 'Plus élevé = mieux', down: 'Plus bas = mieux', neutral: 'À interpréter selon le contexte' }
 
-interface GlossaryApi {
-  glossary: Glossary | null
-  exercise: Exercise | null
-  catalog: RatioMeta[]
-  open: (key: string, anchor: HTMLElement) => void
-  onOpenRatio: (id: string) => void
-  onEditParam: (key: string) => void
-  onShowInPdf: (target: PdfTarget) => void
-}
-
-const Ctx = createContext<GlossaryApi | null>(null)
-
-export function useGlossary() {
-  const ctx = useContext(Ctx)
-  if (!ctx) throw new Error('useGlossary hors de GlossaryProvider')
-  return ctx
-}
-
 // ---------------------------------------------------------------- formules
 const TOKEN = /R\d{2}\.\d+|[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*/g
 
-export type FormulaPart = { text: string } | { key: string }
+type FormulaPart = { text: string } | { key: string }
 
 /** Découpe une formule du catalogue en texte et en termes connus du glossaire. */
-export function parseFormula(formula: string, glossary: Glossary): FormulaPart[] {
+function parseFormula(formula: string, glossary: Glossary): FormulaPart[] {
   const parts: FormulaPart[] = []
   let last = 0
   for (const match of formula.matchAll(TOKEN)) {
@@ -45,7 +28,7 @@ export function parseFormula(formula: string, glossary: Glossary): FormulaPart[]
   return parts.map((p) => ('text' in p ? { text: p.text.replace(/ \/ /g, ' ÷ ').replace(/_t\b/g, '') } : p))
 }
 
-export function formulaKeys(formula: string | undefined, glossary: Glossary): string[] {
+function formulaKeys(formula: string | undefined, glossary: Glossary): string[] {
   if (!formula) return []
   return [...new Set(parseFormula(formula, glossary).flatMap((p) => ('key' in p ? [p.key] : [])))]
 }
@@ -62,7 +45,7 @@ export function ReadableFormula({ formula }: { formula: string }) {
   )
 }
 
-export function termValue(key: string, exercise: Exercise | null, glossary: Glossary): { value: ValueSource['value']; text: string; source?: ValueSource } {
+function termValue(key: string, exercise: Exercise | null, glossary: Glossary): { value: ValueSource['value']; text: string; source?: ValueSource } {
   const term = glossary.terms[key]
   if (!exercise || !term) return { value: null, text: '—' }
   if (term.kind === 'ratio') {
