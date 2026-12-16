@@ -1,6 +1,6 @@
-# VALEXIA — moteur d'analyse financière et de scoring
+# VALEXIA
 
-Projet VALEXIA de la Clinique de l'IA (PGE3). À partir des liasses fiscales PDF d'une PME, le moteur :
+Moteur d'analyse financière et de scoring du projet VALEXIA (Clinique de l'IA, PGE3). À partir des liasses fiscales PDF d'une PME, le moteur :
 
 1. extrait la liasse (formulaires DGFiP, régime réel normal ou simplifié) ;
 2. contrôle sa cohérence comptable et celle des 3 derniers exercices ;
@@ -13,6 +13,7 @@ par le modèle de langage : il ne reçoit que des résultats déjà calculés, e
 
 ## Sommaire
 
+- [Aperçu](#aperçu)
 - [Démarrage rapide](#démarrage-rapide)
 - [Installation](#installation)
 - [Utilisation](#utilisation)
@@ -21,6 +22,26 @@ par le modèle de langage : il ne reçoit que des résultats déjà calculés, e
 - [Fonctionnement](#fonctionnement)
 - [Documentation](#documentation)
 - [État d'avancement](#état-davancement)
+
+## Aperçu
+
+Captures faites sur les liasses de test anonymisées de `testing_doc/`.
+
+**Tableau de bord** : VALEXIA score, notes par famille, tendance et alertes.
+
+![Tableau de bord](documentation/captures/tableau-de-bord.png)
+
+**Détail d'un ratio** : formule, données utilisées, seuils, source et historique.
+
+![Détail d'un ratio](documentation/captures/ratio-tracabilite.png)
+
+**Retour au PDF** : chaque montant est surligné à sa place dans la liasse.
+
+![Montant surligné dans le PDF](documentation/captures/pdf-source.png)
+
+**Comparatif** : les ratios exercice par exercice, avec leur variation.
+
+![Comparatif des exercices](documentation/captures/comparatif.png)
 
 ## Démarrage rapide
 
@@ -148,7 +169,7 @@ chaque fonctionnalité arrive avec ses tests.
 | Dossier / fichier | Rôle |
 |---|---|
 | `module_extraction/` | Lecture des formulaires 2050 à 2053 et de lignes des annexes 2054 à 2059-E (régime réel normal), ou 2033-A, B, C et E (régime simplifié). Une liasse par exercice, avec la page de chaque ligne. |
-| `module_controles/` | Contrôles comptables (totaux, résultat, brut − amortissements = net, cohérence avec N-1, doublons) et vérification de la série des 3 derniers exercices (présents, même SIREN, comparables). |
+| `module_controles/` | Contrôles comptables (totaux, résultat, brut moins amortissements égal au net, cohérence avec N-1, doublons) et vérification de la série des 3 derniers exercices (présents, même SIREN, comparables). |
 | `module_ratios/` | Les 66 ratios, une fonction par ratio, avec la traçabilité de chaque donnée ; glossaire ; EBE retraité. |
 | `module_score/` | VALEXIA score annuel et sur 3 ans, Trend Indicator, Confidence Score, versions des poids, AHP. |
 | `module_risques/` | Risk Engine : alertes Critical, Major et Warning. |
