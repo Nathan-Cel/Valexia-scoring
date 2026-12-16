@@ -216,7 +216,7 @@ documents :
 ## État d'avancement
 
 - [x] Extraction de la liasse 2050-2053 et des annexes 2054, 2057, 2058-C, 2059-E
-- [x] Extraction du régime simplifié 2033 (testée sur données simulées, pas encore dans l'interface)
+- [x] Extraction du régime simplifié 2033 (testée sur données simulées)
 - [x] 66 ratios avec données N-1 ; EBE retraité semi-automatique (SCRUM-97)
 - [x] Contrôles comptables (SCRUM-92) et vérification des 3 derniers exercices (SCRUM-93)
 - [x] VALEXIA score annuel et sur 3 ans (SCRUM-95), poids versionnés et AHP (SCRUM-96)
@@ -225,6 +225,3 @@ documents :
 - [x] Golden Dataset et analyse de sensibilité (SCRUM-101), documentation technique (SCRUM-102)
 - [x] Valorisation et faisabilité du financement (SCRUM-106)
 - [x] Interface locale, tests unitaires (SCRUM-77) et d'intégration (SCRUM-78), intégration continue
-- [ ] Lecture du crédit-bail (renvois HP et YQ) et retraitement automatique de l'EBE et de la dette
-- [ ] Version du score conservée dans chaque dossier
-- [ ] Benchmark sur dix entreprises réelles et seuils par secteur (SCRUM-105)
