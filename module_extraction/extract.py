@@ -460,6 +460,25 @@ def words_right_of(words, anchor):
     return [w[3] for w in sorted(words, key=lambda w: w[0]) if abs(w[1] - anchor_word[1]) < ROW_TOLERANCE and w[0] > anchor_word[2]]
 
 
+DATE_RE = re.compile(r"\d{2}/\d{2}/\d{4}|\d{4}-\d{2}-\d{2}")
+
+
+def closing_date(words):
+    """Date printed after "clos le": next in the text, or else the nearest date to "clos" on the page.
+
+    pdftotext does not always put the date right after its label (the date sits in its own box under it).
+    """
+    date = re.search(rf"clos le,?\s*({DATE_RE.pattern})", " ".join(w[3] for w in words))
+    if date:
+        return date.group(1)
+    label = next((w for i, w in enumerate(words) if w[3] == "clos" and words[i + 1:i + 2] and words[i + 1][3] in ("le", "le,")),
+                 None)
+    dates = [w for w in words if DATE_RE.fullmatch(w[3])]
+    if label is None or not dates:
+        return None
+    return min(dates, key=lambda w: (w[0] - label[0]) ** 2 + (w[1] - label[1]) ** 2)[3]
+
+
 def extract_metadata(words):
     name = []
     for word in words_right_of(words, "l'entreprise"):
@@ -468,8 +487,7 @@ def extract_metadata(words):
         if word != ":":
             name.append(word)
     siret = "".join(w for w in words_right_of(words, next(w[3] for w in words if w[3].startswith("SIRET"))) if w.isdigit())
-    date = re.search(r"clos le,?\s*(\d{2}/\d{2}/\d{4}|\d{4}-\d{2}-\d{2})", " ".join(w[3] for w in words))
-    closing = date.group(1) if date else None
+    closing = closing_date(words)
     if closing and "/" in closing:
         day, month, year = closing.split("/")
         closing = f"{year}-{month}-{day}"

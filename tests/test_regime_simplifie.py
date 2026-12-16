@@ -59,7 +59,7 @@ def test_les_codes_des_deux_regimes_ne_se_chevauchent_pas():
     # la traçabilité des pages range les deux régimes dans le même dictionnaire
     assert not set(ACTIF) & set(ACTIF_SIMPLIFIE)
     sections = {}
-    for (section, code), form in code_forms().items():
+    for (_, code), form in code_forms().items():
         sections.setdefault(form, set()).add(code)
     assert sections["2033-A"] >= set(ACTIF_SIMPLIFIE) | set(PASSIF_SIMPLIFIE)
     assert sections["2033-B"] == set(COMPTE_RESULTAT_SIMPLIFIE)

@@ -19,9 +19,9 @@ il extrait la liasse fiscale, calcule 66 ratios financiers, le VALEXIA score, le
 | `decisions.md` | Choix faits sans validation de l'équipe, à revoir ensemble. |
 | `app/` | Interface locale : une entreprise par entrée, dépôt des PDF, tableau de bord (API FastAPI + React). |
 | `pipeline.ipynb` | Pipeline étape par étape : extraction, puis calcul des ratios dans un DataFrame. |
-| `tests/` | Tests unitaires (pytest) : ratios, agrégats, score, liaison N-1, lecture des nombres. |
-| `testing_doc/` | PDF de test (ENTREPRISE-A, exercices 2022 et 2023). |
-| `output/` | CSV de ratios générés par la pipeline. |
+| `tests/` | Tests (pytest) : unitaires sur chaque module et intégration sur les PDF de `testing_doc/`. |
+| `testing_doc/` | Liasses de test anonymisées (Entreprise A, exercices 2022 et 2023) : seuls les formulaires lus par l'extracteur sont gardés, nom, adresse et SIRET sont fictifs. |
+| `output/` | CSV de ratios produits par la pipeline, qui servent de référence aux tests d'intégration. |
 | `choses_manquantes_bdd.md` | Données encore absentes et ratios qu'elles bloquent. |
 
 ## Installation
@@ -114,7 +114,7 @@ dont les tests échouent (croix rouge sur GitHub) ne doit pas être fusionnée. 
 avec ses tests.
 
 Sous Windows, installer poppler depuis [poppler-windows](https://github.com/oschwartz10612/poppler-windows/releases)
-et ajouter son dossier `Libraryin` au PATH. Le `pdftotext` fourni avec Git (xpdf) ne connaît pas `-bbox` : dans
+et ajouter son dossier `Library\bin` au PATH. Le `pdftotext` fourni avec Git (xpdf) ne connaît pas `-bbox` : dans
 Git Bash, le dossier de poppler doit passer avant `/mingw64/bin`.
 
 ## Fonctionnement
@@ -137,4 +137,12 @@ Git Bash, le dossier de poppler doit passer avant `/mingw64/bin`.
 - [x] Contrôles comptables automatiques (SCRUM-92), à l'arrondi de la liasse près (0,5 € par montant)
 - [x] Import et vérification des 3 derniers exercices (SCRUM-93) : exercices manquants, même entreprise, comparabilité
 - [x] Extraction du régime simplifié 2033-A / B / C / E (tests unitaires sur des données simulées ; pas encore de PDF 2033 réel avec couche texte ; pas encore dans l'interface)
-- [ ] VALEXIA score et recommandation finale
+- [x] VALEXIA score annuel et global sur 3 exercices (SCRUM-95), poids versionnés et atelier AHP (SCRUM-96)
+- [x] EBE retraité semi-automatique (SCRUM-97)
+- [x] Trend Indicator (SCRUM-98) et Risk Engine (SCRUM-99)
+- [x] Rapport IA, fournisseur au choix, export PDF (SCRUM-100)
+- [x] Golden Dataset et analyse de sensibilité (SCRUM-101), documentation technique (SCRUM-102)
+- [x] Valorisation et faisabilité du financement (SCRUM-106)
+- [ ] Lecture du crédit-bail (renvois HP et YQ) et retraitement automatique de l'EBE et de la dette
+- [ ] Version du score conservée dans chaque dossier
+- [ ] Benchmark sur dix entreprises réelles, seuils par secteur (SCRUM-105)

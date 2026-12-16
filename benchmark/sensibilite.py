@@ -91,8 +91,8 @@ def main() -> None:
         dossiers[f"{b['entreprise']} {b['exercice']}"] = calculer_tout(donnees_depuis_liasse(b, trouver_precedent(b, bilans)))
 
     print(f"{len(dossiers)} exercices\n{'Variation':<42} {'Écart moyen':>11} {'Écart max':>9} {'Chgt classe':>11}")
-    for l in analyser(dossiers):
-        print(f"{l['variation']:<42} {l['ecart_moyen']:>11.2f} {l['ecart_max']:>9.1f} {l['changements_de_classe']:>11}")
+    for ligne in analyser(dossiers):
+        print(f"{ligne['variation']:<42} {ligne['ecart_moyen']:>11.2f} {ligne['ecart_max']:>9.1f} {ligne['changements_de_classe']:>11}")
 
 
 if __name__ == "__main__":

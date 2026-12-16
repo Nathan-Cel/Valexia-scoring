@@ -1,5 +1,4 @@
 """Golden Dataset synthétique et analyse de sensibilité (SCRUM-101) : le moteur réagit comme un analyste l'attend."""
-import pytest
 
 from benchmark.golden import PROFILS, analyser
 from benchmark.sensibilite import analyser as sensibilite
@@ -58,4 +57,4 @@ def test_sensibilite_restaure_les_parametres():
     lignes = sensibilite({nom: calculer_tout(serie[-1]) for nom, serie in PROFILS.items()})
     assert config.POIDS_FAMILLES[config.VERSION] == poids and config.BORNES is bornes
     assert len(lignes) == 2 * len(config.NOMS_FAMILLES) + 4
-    assert all(l["ecart_max"] >= l["ecart_moyen"] >= 0 for l in lignes)
+    assert all(ligne["ecart_max"] >= ligne["ecart_moyen"] >= 0 for ligne in lignes)

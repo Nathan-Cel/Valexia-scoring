@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from module_extraction.extract import first_value, numbers_after, parse_number
+from module_extraction.extract import closing_date, first_value, numbers_after, parse_number
 
 CODES = {"FL", "FM"}
 
@@ -63,3 +63,20 @@ def test_case_vide_vaut_zero():
 def test_code_absent_vaut_none():
     # code introuvable (formulaire manquant) : None, pour ne pas confondre avec un vrai 0
     assert first_value(ligne((10, "FM"), (50, "5")), "FL", CODES) is None
+
+
+def test_date_de_cloture_juste_apres_son_libelle():
+    mots = [(500, 170, 510, "clos"), (512, 170, 520, "le"), (500, 184, 545, "30/09/2023")]
+    assert closing_date(mots) == "30/09/2023"
+
+
+def test_date_de_cloture_hors_ordre_de_lecture():
+    # pdftotext peut placer la date (dans sa propre case, sous le libellé) plus loin dans le texte
+    mots = [(500, 170, 510, "clos"), (512, 170, 520, "le"), (300, 190, 320, "Brut"),
+            (20, 700, 65, "2021-09-30"), (500, 184, 545, "2023-09-30")]
+    assert closing_date(mots) == "2023-09-30"
+
+
+def test_date_de_cloture_absente():
+    assert closing_date([(500, 170, 510, "clos"), (512, 170, 520, "le")]) is None
+    assert closing_date([(500, 184, 545, "2023-09-30")]) is None

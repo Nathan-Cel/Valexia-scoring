@@ -71,30 +71,3 @@ class CheckResult:
 
     def to_dict(self) -> dict:
         return asdict(self)
-
-
-@dataclass
-class Report:
-    entity: str | None
-    period_end: str | None
-    engine_version: str
-    ratios: list[RatioResult]
-    checks: list[CheckResult]
-    warnings: list[str]
-
-    def get(self, ratio_id: str) -> RatioResult:
-        for r in self.ratios:
-            if r.id == ratio_id:
-                return r
-        raise KeyError(ratio_id)
-
-    def to_dict(self) -> dict:
-        return {
-            "entity": self.entity,
-            "period_end": self.period_end,
-            "engine_version": self.engine_version,
-            "summary": {s.value: sum(r.status is s for r in self.ratios) for s in Status},
-            "warnings": self.warnings,
-            "checks": [c.to_dict() for c in self.checks],
-            "ratios": [r.to_dict() for r in self.ratios],
-        }

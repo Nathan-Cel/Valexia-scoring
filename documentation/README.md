@@ -31,7 +31,7 @@ PDF de liasse ──► module_extraction ──► liasse (dict par exercice, a
                   module_score ◄────────────┤ score annuel, score global 3 ans, tendance, Confidence Score
                   module_risques ◄──────────┤ alertes Critical / Major / Warning
                                             ▼
-                  module_rapport ──► rapport utilisateur rédigé par Claude à partir des seuls faits calculés
+                  module_rapport ──► rapport utilisateur rédigé par un modèle de langage à partir des seuls faits calculés
                                             │
                   app/ ─────────────────────┘ API FastAPI (backend) + interface React (frontend), base SQLite locale
 ```
@@ -79,7 +79,8 @@ Documentation interactive générée par FastAPI : `http://localhost:8000/docs` 
 | uvicorn | 0.54 | BSD-3-Clause | Serveur |
 | python-multipart | 0.0.34 | Apache-2.0 | Dépôt de fichiers |
 | rapidfuzz | 3.14 | MIT | Retrouver une donnée dans le PDF (traçabilité) |
-| anthropic | 2.16 | Apache-2.0 | Appel à Claude (rapport IA, service payant) |
+| openai | 3.71 | Apache-2.0 | Client « chat completions » du rapport IA (tout fournisseur compatible) |
+| reportlab | 5.1 | BSD-3-Clause | Rapport IA en PDF |
 | pytest | 9.2 | MIT | Tests |
 | ipykernel, nbconvert | 7.4, 7.17 | BSD-3-Clause | Notebook |
 | react, react-dom | 19.3 | MIT | Interface |

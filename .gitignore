@@ -1,9 +1,36 @@
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
 .venv/
+venv/
+env/
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
 
-# interface locale
+# Jupyter
+.ipynb_checkpoints/
+
+# Secrets : clés des fournisseurs de modèles de langage (VALEXIA_LLM_API_KEY)
+.env
+.env.*
+!.env.example
+
+# Interface locale : base SQLite et PDF importés (données clients)
 app/data/
 app/frontend/node_modules/
 app/frontend/dist/
+*.sqlite
+*.sqlite3
+*.db
+
+# Éditeurs et systèmes
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

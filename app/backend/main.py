@@ -13,6 +13,7 @@ import sys
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -53,6 +54,21 @@ def _backfill_pages() -> None:
 
 app = FastAPI(title="VALEXIA", lifespan=lifespan)
 
+HOTES_LOCAUX = {"localhost", "127.0.0.1", "[::1]"}
+
+
+@app.middleware("http")
+async def origine_locale(request: Request, call_next):
+    """Refuse les modifications venues d'une autre page web : un site ouvert dans le navigateur peut envoyer un POST
+    à localhost (dépôt de fichiers, rapport IA payant) sans que le navigateur ne le bloque."""
+    origine = request.headers.get("origin")
+    if request.method not in ("GET", "HEAD", "OPTIONS") and origine is not None:
+        hote = urlsplit(origine).hostname
+        if hote is None or (hote if ":" not in hote else f"[{hote}]") not in HOTES_LOCAUX:
+            return JSONResponse({"detail": "Requête refusée : elle ne vient pas de l'interface VALEXIA."},
+                                status_code=403)
+    return await call_next(request)
+
 
 @app.exception_handler(Exception)
 async def unexpected_error(_: Request, exc: Exception):
@@ -65,6 +81,11 @@ def _company_or_404(company_id: int) -> dict:
     if company is None:
         raise HTTPException(404, "Cette entreprise n'existe plus.")
     return company
+
+
+def _nom_fichier(nom: str) -> str:
+    """Nom d'entreprise utilisable dans un nom de fichier téléchargé (lettres, chiffres, - et _)."""
+    return "".join(c if c.isalnum() or c in "-_" else "_" for c in nom)
 
 
 def _view(company_id: int) -> dict:
@@ -423,7 +444,7 @@ def export_csv(company_id: int, exercise_id: int | None = None):
     writer.writeheader()
     writer.writerows(rows)
     suffix = exercises[0]["exercice"] if exercise_id else "tous_exercices"
-    safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in view["name"])
+    safe = _nom_fichier(view["name"])
     return Response("﻿" + out.getvalue(), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="ratios_{safe}_{suffix}.csv"'})
 
@@ -472,7 +493,7 @@ def rapport(company_id: int):
     except RuntimeError as e:
         raise HTTPException(502, str(e))
     controle = module_rapport.verifier(texte, faits, refs)
-    safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in view["name"])
+    safe = _nom_fichier(view["name"])
     return {
         "rapport": texte.model_dump(),
         "references": refs,
@@ -513,7 +534,7 @@ def rapport_pdf(company_id: int, body: RapportPdf):
     faits = module_rapport.faits_depuis_vue(view, refs)
     octets = pdf(faits, texte, module_rapport.verifier(texte, faits, refs), refs, analysis.glossary(),
                  {e["id"]: e["fichier"] for e in view["exercises"]}, body.modele, body.genere_le)
-    safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in view["name"])
+    safe = _nom_fichier(view["name"])
     return Response(octets, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="rapport_{safe}.pdf"'})
 

@@ -20,7 +20,7 @@ def test_seuls_les_retraitements_valides_comptent():
                                      r(5_000, statut="propose"), r(99_999, statut="rejete")])
     assert p["total_retraitements"] == -10_000
     assert p["ebe_retraite"] == 90_000
-    assert [l["montant"] for l in p["lignes"]] == [20_000, -30_000]
+    assert [ligne["montant"] for ligne in p["lignes"]] == [20_000, -30_000]
     assert (p["en_attente"], p["en_attente_montant"]) == (1, 5_000)
 
 
