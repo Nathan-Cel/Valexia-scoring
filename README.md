@@ -25,6 +25,8 @@ par le modèle de langage : il ne reçoit que des résultats déjà calculés, e
 ## Démarrage rapide
 
 ```bash
+git clone https://github.com/Nathan-Cel/Valexia-scoring.git
+cd Valexia-scoring
 sudo apt install poppler-utils                 # pdftotext, pour lire les PDF
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
